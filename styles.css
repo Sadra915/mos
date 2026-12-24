@@ -28,3 +28,6 @@
 .tool-rail button{width:34px;height:34px;border:1px solid #ffffff1b;border-radius:10px;background:#112d40;color:#c7e4ee;font:700 15px Vazirmatn}
 .tool-rail button.active{background:linear-gradient(145deg,#17677a,#244b68);border-color:#78d8df;color:#fff;box-shadow:0 0 0 2px #65d8df22}
 @media(max-width:560px){.tool-rail{left:9px;top:auto;bottom:54px;transform:none;flex-direction:row;gap:4px;padding:5px}.tool-rail button{width:29px;height:29px;font-size:13px}}
+
+.tool-rail{max-height:calc(100% - 150px);overflow-y:auto}
+@media(max-width:560px){.tool-rail{max-width:calc(100% - 18px);overflow-x:auto;overflow-y:hidden}.tool-rail button{flex:0 0 29px}}
