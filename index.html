@@ -83,7 +83,7 @@
               <div class="range-ends"><span>آرام</span><span>توفانی</span></div>
             </label>
           </div>
-          <div class="lower-controls">
+          <div class="world-selectors"><label class="world-select"><span>نقشه جهان</span><select id="mapPreset"><option value="alpine">دره آلپ و کوهستان</option><option value="lake">دریاچه کوهستانی</option><option value="coast">ساحل و اقیانوس</option><option value="arctic">توندرا قطبی</option><option value="forest">دره جنگلی</option><option value="desert">حوضه بیابانی</option><option value="volcanic">جزیره آتشفشانی</option></select></label><label class="world-select"><span>نوع ابر برای ایجاد</span><select id="cloudType"><option value="auto">خودکار بر اساس جوّ</option><option value="cumulus">کومولوس</option><option value="stratus">استراتوس</option><option value="cirrus">سیروس</option><option value="cumulonimbus">کومولونیمبوس طوفانی</option><option value="altocumulus">آلتوکومولوس</option></select></label><button class="soft-btn" id="cloudBurstBtn">☁️ ایجاد توده ابری</button></div><div class="lower-controls">
             <div class="select-group"><span class="field-title">نوع بارش</span>
               <div class="segmented" id="precipModes">
                 <button class="selected" data-precip="auto">خودکار</button><button data-precip="rain">باران</button><button data-precip="snow">برف</button><button data-precip="hail">تگرگ</button><button data-precip="none">قطع</button>
@@ -94,7 +94,7 @@
             </div>
           </div>
           <div class="quick-actions">
-            <button id="evaporateBtn">♨ چرخه تبخیر</button>
+            <button id="evaporateBtn">♨ چرخه تبخیر</button><button id="fogBtn">≋ مه‌ساز</button><button id="lakeBtn">◒ پرکردن دریاچه</button>
             <button id="lightningBtn">ϟ صاعقه</button>
             <button id="resetBtn">↺ بازنشانی آزمایش</button>
           </div>
@@ -114,20 +114,20 @@
             <label><span><b>نور خورشید و پرتوها</b><small>پرتوهای عبوری از شکاف ابرها</small></span><input id="sunRays" type="checkbox" checked><i></i></label>
             <label><span><b>سایه متحرک ابرها</b><small>تغییر روشنایی زمین با عبور ابر</small></span><input id="cloudShadows" type="checkbox" checked><i></i></label>
             <label><span><b>درخشش لبه ابر</b><small>نورپردازی لبه‌های روشن</small></span><input id="cloudGlow" type="checkbox" checked><i></i></label>
-            <label><span><b>ذرات تبخیر و مه</b><small>بخار آب و مه نزدیک سطح زمین</small></span><input id="vaporFX" type="checkbox" checked><i></i></label>
+            <label><span><b>ذرات تبخیر و مه</b><small>بخار آب و مه نزدیک سطح زمین</small></span><input id="vaporFX" type="checkbox" checked><i></i></label><label><span><b>همرفت خودکار و تشکیل ابر</b><small>بالاروی هوای گرم و چگالش رطوبت</small></span><input id="autoConvection" type="checkbox" checked><i></i></label><label><span><b>بارش خودکار از ابر اشباع</b><small>تبدیل آب ابری به باران، برف یا تگرگ</small></span><input id="autoPrecip" type="checkbox" checked><i></i></label><label><span><b>بالاروی کوهستانی</b><small>تقویت ابر و بارش در دامنه بادگیر</small></span><input id="orographicLift" type="checkbox" checked><i></i></label><label><span><b>بهمن خودکار</b><small>لغزش برف در شیب‌های پُربرف</small></span><input id="autoAvalanche" type="checkbox"><i></i></label>
           </div>
           <p class="note">این نسخه از افکت‌های رویه‌ای Canvas برای رندر سبک و سازگار با موبایل استفاده می‌کند؛ گزینه‌های این بخش ظاهر شبیه شیدر را کنترل می‌کنند، نه فایل‌های GLSL مستقل.</p>
         </section>
 
         <section class="tab-panel" id="panel-scenarios">
-          <div class="panel-heading"><div><span class="eyebrow">PRESET MISSIONS</span><h2>جهان‌های آماده</h2></div><span class="scenario-count">۶ آزمایش</span></div>
+          <div class="panel-heading"><div><span class="eyebrow">PRESET MISSIONS</span><h2>جهان‌های آماده</h2></div><span class="scenario-count">۸ آزمایش</span></div>
           <div class="scenario-grid">
             <button class="scenario-card featured" data-scenario="mountain"><span class="scenario-icon">❄</span><span class="scenario-name">طوفان برفی کوهستان</span><small>Mountain Snow Storm</small><i>اجرای سناریو ←</i></button>
             <button class="scenario-card" data-scenario="supercell"><span class="scenario-icon">ϟ</span><span class="scenario-name">ابرچرخندی</span><small>Supercell Thunderstorm</small><i>اجرای سناریو ←</i></button>
             <button class="scenario-card" data-scenario="blizzard"><span class="scenario-icon">✣</span><span class="scenario-name">کولاک سفید</span><small>Whiteout Blizzard</small><i>اجرای سناریو ←</i></button>
             <button class="scenario-card" data-scenario="heatwave"><span class="scenario-icon">☀</span><span class="scenario-name">موج گرمایی</span><small>Extreme Heatwave</small><i>اجرای سناریو ←</i></button>
             <button class="scenario-card" data-scenario="fog"> <span class="scenario-icon">≋</span><span class="scenario-name">دره مه‌آلود</span><small>Valley Fog</small><i>اجرای سناریو ←</i></button>
-            <button class="scenario-card" data-scenario="calm"><span class="scenario-icon">☁</span><span class="scenario-name">آسمان آرام</span><small>Calm Cumulus Day</small><i>اجرای سناریو ←</i></button>
+            <button class="scenario-card" data-scenario="calm"><span class="scenario-icon">☁</span><span class="scenario-name">آسمان آرام</span><small>Calm Cumulus Day</small><i>اجرای سناریو ←</i></button><button class="scenario-card" data-scenario="lake-effect"><span class="scenario-icon">◒</span><span class="scenario-name">برف دریاچه‌ای</span><small>Lake Effect Snow</small><i>اجرای سناریو ←</i></button><button class="scenario-card" data-scenario="monsoon"><span class="scenario-icon">🌧</span><span class="scenario-name">باران موسمی</span><small>Monsoon Rainfall</small><i>اجرای سناریو ←</i></button>
           </div>
         </section>
 
@@ -147,7 +147,7 @@
     <footer class="statusbar">
       <div><span class="status-dot"></span><span id="engineStatus">موتور فیزیک فعال</span></div>
       <div class="status-stats"><span>ابرها <b id="cloudCount">۰</b></span><span>برف زمین <b id="snowDepth">۰ cm</b></span><span>رود آب <b id="runoff">۰</b></span></div>
-      <span class="version">ATMOS ENGINE 0.1.0</span>
+      <span class="version">ATMOS ENGINE 0.2.0 · PIXIJS 8.24</span>
     </footer>
   </main>
   <script type="module" src="./app.js"></script>
