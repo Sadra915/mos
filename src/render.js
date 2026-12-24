@@ -1,4 +1,6 @@
-import * as PIXI from 'https://cdn.jsdelivr.net/npm/pixi.js@8.24.0/dist/pixi.mjs';
+let PIXI=null;
+try{PIXI=await import('https://cdn.jsdelivr.net/npm/pixi.js@8.24.0/dist/pixi.mjs');}
+catch(error){console.warn('PixiJS unavailable, using local Canvas2D renderer:',error);}
 import {MAPS,CLOUDS,terrainY} from './maps.js';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -30,6 +32,7 @@ function makeShader(PIXI,kind){
 }
 function seededRand(seed){let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x)}
 export async function createScene(host,world,onTap){
+ if(!PIXI){const {createCanvasScene}=await import('./canvas-fallback.js');return createCanvasScene(host,world,onTap);}
  const app=new PIXI.Application();
  await app.init({resizeTo:host,antialias:true,autoDensity:true,resolution:Math.min(devicePixelRatio||1,1.5),backgroundAlpha:0,preference:['webgl','canvas'],powerPreference:'high-performance',hello:false,roundPixels:false});
  const old=host.querySelector('#world');old.replaceWith(app.canvas);app.canvas.id='world';app.canvas.setAttribute('aria-label','جهان دوبعدی شبیه‌سازی آب‌وهوا');
