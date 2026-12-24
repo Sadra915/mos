@@ -31,14 +31,14 @@ function makeShader(PIXI,kind){
 function seededRand(seed){let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x)}
 export async function createScene(host,world,onTap){
  const app=new PIXI.Application();
- await app.init({resizeTo:host,antialias:true,autoDensity:true,resolution:Math.min(devicePixelRatio||1,1.5),backgroundAlpha:0,preference:'webgl',powerPreference:'high-performance',hello:false,roundPixels:false});
+ await app.init({resizeTo:host,antialias:true,autoDensity:true,resolution:Math.min(devicePixelRatio||1,1.5),backgroundAlpha:0,preference:['webgl','canvas'],powerPreference:'high-performance',hello:false,roundPixels:false});
  const old=host.querySelector('#world');old.replaceWith(app.canvas);app.canvas.id='world';app.canvas.setAttribute('aria-label','جهان دوبعدی شبیه‌سازی آب‌وهوا');
  app.stage.sortableChildren=true;app.stage.eventMode='static';app.stage.hitArea=app.screen;
  const layers={sky:new PIXI.Container(),rays:new PIXI.Container(),mountains:new PIXI.Container(),water:new PIXI.Container(),terrain:new PIXI.Container(),snow:new PIXI.Container(),shadows:new PIXI.Container(),clouds:new PIXI.Container(),fog:new PIXI.Container(),precip:new PIXI.Container(),fx:new PIXI.Container(),vapor:new PIXI.Container()};
  Object.entries(layers).forEach(([k,v],i)=>{v.zIndex=i;app.stage.addChild(v)});
  const skySprite=new PIXI.Sprite(gradientTexture());layers.sky.addChild(skySprite);const skyFilter=makeShader(PIXI,'sky');if(skyFilter)skySprite.filters=[skyFilter];
  const waterFilter=makeShader(PIXI,'water');if(waterFilter)layers.water.filters=[waterFilter];
- let cloudNodes=new Map(),W=app.screen.width,H=app.screen.height,frame=0,terrainGraphics=null,snowGraphics=null,waterGraphics=null;
+ let cloudNodes=new Map(),W=app.screen.width,H=app.screen.height,frame=0,terrainGraphics=null,snowGraphics=null,waterGraphics=null,lastQuality='medium';
  const fogBlur=new PIXI.BlurFilter({strength:12,quality:2});layers.fog.filters=[fogBlur];
  const sunGlow=new PIXI.Graphics();layers.rays.addChild(sunGlow);
  const sun=new PIXI.Graphics();layers.rays.addChild(sun);
@@ -107,7 +107,7 @@ export async function createScene(host,world,onTap){
   for(const cloud of world.clouds){let node=cloudNodes.get(cloud.id);if(!node){addCloudNode(cloud);node=cloudNodes.get(cloud.id)}node.root.x=cloud.x;node.root.y=cloud.y;node.root.zIndex=cloud.y;node.root.alpha=(CLOUDS[cloud.type]||CLOUDS.cumulus).opacity*(.55+cloud.moisture*.45);node.root.rotation=cloud.type==='cirrus'?.035:0;}
  }
  function drawSnowAndParticles(){
-  precip.clear();const rainMax=900,flakeMax=900,hailMax=200;
+  precip.clear();const factor=world.quality==='low'?.35:world.quality==='high'?1:.68;const rainMax=Math.floor(900*factor),flakeMax=Math.floor(900*factor),hailMax=Math.floor(200*factor);
   for(let i=0;i<Math.min(rainMax,world.drops.length);i++){let p=world.drops[i];precip.moveTo(p.x,p.y).lineTo(p.x-p.vx*2,p.y-9).stroke({color:0xc2ecff,alpha:.48,width:1.15})}
   for(let i=0;i<Math.min(flakeMax,world.flakes.length);i++){let p=world.flakes[i];precip.circle(p.x,p.y,p.size).fill({color:0xf4fbff,alpha:.91})}
   for(let i=0;i<Math.min(hailMax,world.hail.length);i++){let p=world.hail[i];precip.circle(p.x,p.y,p.size+1).fill({color:0xcaf0ff,alpha:.9});precip.circle(p.x-1,p.y-1,Math.max(1,p.size*.35)).fill({color:0xffffff,alpha:.75})}
@@ -128,7 +128,7 @@ export async function createScene(host,world,onTap){
  }
  function render(worldState){
   if(worldState.map!==currentMap){currentMap=worldState.map;rebuildMap();cloudNodes.forEach(n=>n.root.destroy({children:true}));cloudNodes.clear()}
-  syncClouds();drawSnowAndParticles();drawLighting(worldState.clock);
+  if(world.quality!==lastQuality){lastQuality=world.quality;app.ticker.maxFPS=lastQuality==='low'?30:60;fogBlur.strength=lastQuality==='low'?5:lastQuality==='high'?16:10;}syncClouds();drawSnowAndParticles();drawLighting(worldState.clock);
   if(frame++%8===0)drawSnow();if(frame%20===0&&world.map==='lake'){waterGraphics.clear();let ly=H*(.82-world.lakeLevel*.08);waterGraphics.ellipse(W*.52,ly,W*.22,H*.035).fill({color:0x176b89,alpha:.95});waterGraphics.ellipse(W*.52,ly-2,W*.18,H*.015).fill({color:0x7ad4df,alpha:.22})}
   if(frame%180===0){const fps=app.ticker.FPS;const el=document.querySelector('#fpsReadout');if(el)el.textContent=Math.round(fps)+' FPS'}
  }
