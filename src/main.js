@@ -20,7 +20,7 @@ function syncHud(){
  $('#weatherLabel').textContent=readWeather(world);
  updateValue('#tempReadout',world.temperature,'°');updateValue('#humidityReadout',world.humidity,'٪');updateValue('#windReadout',world.wind,' km/h');
  $('#clock').textContent=fa(Math.floor(world.clock))+':'+fa(Math.floor((world.clock%1)*60)).padStart(2,'۰');
- updateValue('#cloudCount',world.clouds.length);updateValue('#snowDepth',world.snowpack.reduce((a,b)=>a+b,0)/world.snowpack.length,' cm');updateValue('#runoff',world.runoff);
+ updateValue('#cloudCount',world.clouds.length);updateValue('#snowDepth',world.snowpack.reduce((a,b)=>a+b,0)/world.snowpack.length,' cm');updateValue('#runoff',world.hydrology?.riverFlow??world.runoff);updateValue('#soilMoistureReadout',(world.hydrology?.soil?.reduce((a,b)=>a+b,0)||0)/(world.hydrology?.soil?.length||1)*100,'٪');
  $('#sceneName').textContent=MAPS[world.map]?.name||'نقشه سفارشی';
 }
 const scenario={
