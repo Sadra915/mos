@@ -101,7 +101,7 @@
         </section>
 
         <section class="tab-panel" id="panel-render">
-          <div class="panel-heading"><div><span class="eyebrow">VISUAL ENGINE</span><h2>موتور تصویر و شیدر</h2></div><span class="quality-tag">CANVAS FX</span></div>
+          <div class="panel-heading"><div><span class="eyebrow">VISUAL ENGINE</span><h2>موتور تصویر و شیدر</h2></div><span class="quality-tag">WEBGL · GLSL</span></div>
           <div class="render-grid">
             <label class="render-control"><span>پروفایل شیدر</span><select id="shaderPreset"><option value="cinematic" selected>سینمایی و واقع‌گرا</option><option value="storm">طوفانی و سرد</option><option value="sunset">غروب گرم</option><option value="aurora">شفق قطبی</option><option value="thermal">نمای حرارتی</option><option value="noir">تک‌رنگ علمی</option></select></label><label class="render-control"><span>کیفیت رندر</span><select id="quality"><option value="low">اقتصادی · مناسب موبایل</option><option value="medium" selected>متعادل</option><option value="high">فوق‌العاده</option></select></label>
             <label class="render-control"><span>تراکم جزئیات ابر</span><input id="cloudDetail" type="range" min="1" max="5" value="3"><output id="cloudDetailValue">۳</output></label>
@@ -116,7 +116,7 @@
             <label><span><b>درخشش لبه ابر</b><small>نورپردازی لبه‌های روشن</small></span><input id="cloudGlow" type="checkbox" checked><i></i></label>
             <label><span><b>ذرات تبخیر و مه</b><small>بخار آب و مه نزدیک سطح زمین</small></span><input id="vaporFX" type="checkbox" checked><i></i></label><label><span><b>همرفت خودکار و تشکیل ابر</b><small>بالاروی هوای گرم و چگالش رطوبت</small></span><input id="autoConvection" type="checkbox" checked><i></i></label><label><span><b>بارش خودکار از ابر اشباع</b><small>تبدیل آب ابری به باران، برف یا تگرگ</small></span><input id="autoPrecip" type="checkbox" checked><i></i></label><label><span><b>بالاروی کوهستانی</b><small>تقویت ابر و بارش در دامنه بادگیر</small></span><input id="orographicLift" type="checkbox" checked><i></i></label><label><span><b>بهمن خودکار</b><small>لغزش برف در شیب‌های پُربرف</small></span><input id="autoAvalanche" type="checkbox"><i></i></label>
           </div>
-          <p class="note">این نسخه از افکت‌های رویه‌ای Canvas برای رندر سبک و سازگار با موبایل استفاده می‌کند؛ گزینه‌های این بخش ظاهر شبیه شیدر را کنترل می‌کنند، نه فایل‌های GLSL مستقل.</p>
+          <p class="note">رندر اصلی با PixiJS و فیلترهای GLSL انجام می‌شود؛ در صورت نبود WebGL یا خطای ساخت فیلتر، مسیر جایگزین رندر فعال می‌شود. کیفیت پایین برای کاهش بار پردازشی موبایل در نظر گرفته شده است.</p>
         </section>
 
         <section class="tab-panel" id="panel-scenarios">
@@ -146,7 +146,7 @@
 
     <footer class="statusbar">
       <div><span class="status-dot"></span><span id="engineStatus">موتور فیزیک فعال</span></div>
-      <div class="status-stats"><span>ابرها <b id="cloudCount">۰</b></span><span>برف زمین <b id="snowDepth">۰ cm</b></span><span>رود آب <b id="runoff">۰</b></span></div>
+      <div class="status-stats"><span>ابرها <b id="cloudCount">۰</b></span><span>برف زمین <b id="snowDepth">۰ cm</b></span><span>جریان آب <b id="runoff">۰</b></span><span>رطوبت خاک <b id="soilMoistureReadout">۳۴٪</b></span></div>
       <span class="version">ATMOS ENGINE 0.2.0 · PIXIJS 8.24</span><span class="version" id="fpsReadout">-- FPS</span>
     </footer>
   </main>
