@@ -20,7 +20,7 @@ function waterSurface(world,x,w,h){const m=MAPS[world.map];if(m.water==='ocean'|
 function sampleSnow(world,x,w){const i=Math.max(0,Math.min(world.snowpack.length-1,Math.floor(x/w*world.snowpack.length)));return world.snowpack[i]||0;}
 function slopeAt(world,x){const w=world.width,h=world.height,dx=5;return Math.abs(terrainY(x+dx,w,h,world.map)-terrainY(x-dx,w,h,world.map))/10;}
 function stepWorld(world,dt){
- if(world.paused)return;const s=dt*world.speed;world.simSeconds+=s;world.clock=(world.clock+s*.008)%24;
+ if(world.paused)return;const s=(dt/16.6667)*world.speed;world.simSeconds+=s;world.clock=(world.clock+s*.008)%24;
  const map=MAPS[world.map],w=world.width,h=world.height;
  const water=map.water!=='none';const sun=Math.max(0,Math.sin((world.clock-6)/12*Math.PI));const dayHeat=(sun-.45)*.012;
  world.temperature+=dayHeat*s*.04;
