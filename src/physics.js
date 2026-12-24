@@ -68,7 +68,8 @@ function stepWorld(world,dt){
  // Fog near saturated ground; convection dissipates fog in sun
  if(world.humidity>90&&world.temperature<8&&Math.random()<.01*s&&world.fog.length<24){world.fog.push({x:R(0,w),y:R(h*.68,h*.82),scale:R(.6,1.5),vx:world.wind*.002,alpha:R(.08,.2),life:R(10,30)});}
  for(const key of ['vapor','fog','lightnings','debris']){const a=world[key];for(let i=a.length-1;i>=0;i--){const p=a[i];p.x+=(p.vx||0)*s;p.y+=(p.vy||0)*s;p.life-=key==='lightnings'?.0015*s:.002*s;if(p.life<=0||p.y>h+40)a.splice(i,1);}}
- stepHydrology(world,s);\n if(world.map==='volcanic'&&Math.random()<.001*s)world.volcanicAsh.push({x:R(0,w),y:-5,vy:R(.5,1.4),life:10});
+ stepHydrology(world,s);
+ if(world.map==='volcanic'&&Math.random()<.001*s)world.volcanicAsh.push({x:R(0,w),y:-5,vy:R(.5,1.4),life:10});
  for(let i=world.volcanicAsh.length-1;i>=0;i--){const p=world.volcanicAsh[i];p.y+=p.vy*s;p.life-=.01*s;if(p.life<=0)world.volcanicAsh.splice(i,1);}
 }
 export function triggerAvalanche(world,x=world.width*.7){
