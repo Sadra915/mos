@@ -2,6 +2,7 @@ import {createWorld,stepWorld,emitCloud,triggerAvalanche,setMap,readWeather,chan
 import {MAPS,CLOUDS} from './maps.js';
 import {createScene} from './render.js';
 import {addFront} from './weather-systems.js';
+import {addPressureCenter,createSynopticState} from './synoptic.js';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const fa=n=>new Intl.NumberFormat('fa-IR').format(Math.round(n));
@@ -13,8 +14,8 @@ let scene=null;
 world.vaporFX=true;
 let recording=false,recordFrames=[],lastRecordAt=0,playback=null,playFrame=0;
 const saveKey='atmos2d_saves_v2';
-function snapshot(){return JSON.parse(JSON.stringify({clock:world.clock,temperature:world.temperature,humidity:world.humidity,pressure:world.pressure,wind:world.wind,windDirection:world.windDirection,precipitation:world.precipitation,map:world.map,clouds:world.clouds,drops:world.drops,flakes:world.flakes,hail:world.hail,vapor:world.vapor,fog:world.fog,debris:world.debris,lightnings:world.lightnings,snowpack:world.snowpack,lakeLevel:world.lakeLevel,runoff:world.runoff,evaporation:world.evaporation,stormEnergy:world.stormEnergy,temperatureProfile:world.temperatureProfile,hydrology:world.hydrology,atmosphere:world.atmosphere,weatherSystems:world.weatherSystems,season:world.season}));}
-function restore(frame){Object.assign(world,JSON.parse(JSON.stringify(frame)));for(const [id,key,suffix] of [['temperature','temperature','°C'],['humidity','humidity','٪'],['pressure','pressure',' hPa'],['wind','wind',' km/h']]){$('#'+id).value=world[key];updateValue('#'+id+'Value',world[key],suffix)}$('#mapPreset').value=world.map;$('#sceneName').textContent=MAPS[world.map]?.name||'نقشه سفارشی';
+function snapshot(){return JSON.parse(JSON.stringify({clock:world.clock,temperature:world.temperature,humidity:world.humidity,pressure:world.pressure,wind:world.wind,windDirection:world.windDirection,precipitation:world.precipitation,map:world.map,clouds:world.clouds,drops:world.drops,flakes:world.flakes,hail:world.hail,vapor:world.vapor,fog:world.fog,debris:world.debris,lightnings:world.lightnings,snowpack:world.snowpack,lakeLevel:world.lakeLevel,runoff:world.runoff,evaporation:world.evaporation,stormEnergy:world.stormEnergy,temperatureProfile:world.temperatureProfile,hydrology:world.hydrology,atmosphere:world.atmosphere,weatherSystems:world.weatherSystems,synoptic:world.synoptic,season:world.season}));}
+function restore(frame){Object.assign(world,JSON.parse(JSON.stringify(frame)));if(!world.synoptic)world.synoptic=createSynopticState();for(const [id,key,suffix] of [['temperature','temperature','°C'],['humidity','humidity','٪'],['pressure','pressure',' hPa'],['wind','wind',' km/h']]){$('#'+id).value=world[key];updateValue('#'+id+'Value',world[key],suffix)}$('#mapPreset').value=world.map;$('#sceneName').textContent=MAPS[world.map]?.name||'نقشه سفارشی';
  const events=world.events.slice(0,3);$('#eventItems').innerHTML=events.length?events.map(e=>'<span class="event-line">'+e.text+'</span>').join(''):'در انتظار تغییرات آب‌وهوا…';}
 function renderSaved(){let list=[];try{list=JSON.parse(localStorage.getItem(saveKey)||'[]')}catch{};$('#savedList').innerHTML=list.length?list.map((x,i)=>'<div class="saved-item"><span>'+x.name+' · '+new Date(x.date).toLocaleDateString('fa-IR')+'</span><button data-load="'+i+'">بارگذاری</button></div>').join(''):'<div class="empty-saves">هنوز آزمایشی ذخیره نشده است.</div>';$$('[data-load]').forEach(b=>b.onclick=()=>{restore(list[+b.dataset.load].state);toast('آزمایش بارگذاری شد')});}
 
@@ -30,6 +31,7 @@ function syncSounding(){
  updateValue('#soundingCin',d.cin,' J/kg');
  updateValue('#soundingShear',d.shear06,' km/h');
  updateValue('#frontCount',world.weatherSystems?.fronts?.length||0,' جبهه');
+ updateValue('#pressureCenterCount',world.synoptic?.centers?.length||0,' مرکز');
  const rows=a.levels.slice().reverse().map(level=>'<div class="sounding-row"><b>'+fa(level.altitude/1000)+' km</b><span>'+fa(level.temperature)+'°C</span><span>'+fa(level.humidity)+'٪</span><span>'+fa(level.pressure)+' hPa</span><span>'+fa(level.wind)+' km/h</span></div>').join('');
  const target=$('#soundingRows');if(target)target.innerHTML=rows;
 }
@@ -115,6 +117,7 @@ try{scene=await createScene(host,world,(x,y)=>{
  if(tool==='moisture'){world.humidity=Math.min(100,world.humidity+12);$('#humidity').value=world.humidity;updateValue('#humidityValue',world.humidity,'٪');toast('افزایش رطوبت در آزمایش');}
  if(tool==='pressure'){world.pressure=Math.max(900,world.pressure-8);$('#pressure').value=world.pressure;updateValue('#pressureValue',world.pressure,' hPa');toast('هسته کم‌فشار تقویت شد');}
  if(tool==='wind'){world.wind=Math.min(160,world.wind+12);$('#wind').value=world.wind;updateValue('#windValue',world.wind,' km/h');toast('باد تقویت شد');}
+ if(tool==='low'||tool==='high'){addPressureCenter(world,tool,x,y,tool==='low'?22:18,Math.max(100,world.width*.1));toast(tool==='low'?'مرکز کم‌فشار ساخته شد':'مرکز پرفشار ساخته شد');}
 });}
 catch(error){console.error('Graphics engine failed after UI initialization:',error);$('#engineStatus').textContent='موتور گرافیکی در حالت محدود';toast('رندرگر در دسترس نیست؛ کنترل‌های شبیه‌سازی فعال هستند');scene={app:{ticker:{add(){}}},render(){},dispose(){},panBy(){return 0},panTo(){return 0},get cameraX(){return 0},get viewportWidth(){return host.clientWidth||900}};}
 syncMapNav();

@@ -116,11 +116,15 @@ export async function createCanvasScene(host,world,onTap){
   for(const p of world.lightnings||[]){ctx.beginPath();ctx.moveTo(p.x,p.y);let x=p.x,y=p.y;for(let i=0;i<6;i++){x+=Math.sin(i*13+p.x)*16;y+=18;ctx.lineTo(x,y)}ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=2.5;ctx.stroke()}
   for(const p of world.debris||[]){ctx.beginPath();ctx.arc(p.x,p.y,p.size||2,0,Math.PI*2);ctx.fillStyle='#e7f2f5';ctx.fill()}
  }
+ function drawSynoptic(){
+  if(world.synopticVisible===false)return;
+  for(const center of world.synoptic?.centers||[]){const color=center.type==='low'?'rgba(103,191,255,.7)':'rgba(255,192,109,.7)';ctx.strokeStyle=color;ctx.lineWidth=1.2;for(let ring=1;ring<=4;ring++){ctx.beginPath();ctx.ellipse(center.x,center.y,center.radius*ring*.23,center.radius*ring*.15,0,0,Math.PI*2);ctx.stroke()}ctx.fillStyle=color;ctx.font='bold 17px sans-serif';ctx.fillText(center.type==='low'?'L':'H',center.x-5,center.y+6)}
+ }
  function drawFronts(){
   for(const front of world.weatherSystems?.fronts||[]){const x=clamp(front.x,0,width);ctx.strokeStyle=front.type==='cold'?'rgba(75,177,255,.82)':front.type==='warm'?'rgba(255,154,103,.82)':front.type==='occluded'?'rgba(182,154,255,.82)':'rgba(195,140,255,.82)';ctx.lineWidth=2+front.strength*1.5;ctx.beginPath();ctx.moveTo(x,8);ctx.lineTo(x,height*.76);ctx.stroke();for(let y=34;y<height*.7;y+=34){ctx.beginPath();if(front.type==='cold'){ctx.moveTo(x-7,y+6);ctx.lineTo(x,y);ctx.lineTo(x+7,y+6)}else{ctx.arc(x,y,5,0,Math.PI*2)}ctx.stroke()}}
  }
  function render(){
-  ctx.clearRect(0,0,width,height);drawSky();ctx.save();ctx.translate(-cameraX,0);drawWater();drawTerrain();drawClouds();drawParticles();drawFronts();
+  ctx.clearRect(0,0,width,height);drawSky();ctx.save();ctx.translate(-cameraX,0);drawWater();drawTerrain();drawClouds();drawParticles();drawFronts();drawSynoptic();
   if(world.wind>16){ctx.strokeStyle='rgba(230,247,252,.23)';ctx.lineWidth=1;for(let i=0;i<18;i++){const x=(i*83+world.simSeconds*world.wind*.18)%worldWidth,y=(i*47)%Math.max(1,height*.7);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+18+world.wind*.25,y+Math.sin(world.windDirection)*5);ctx.stroke()}}ctx.restore();
  }
  function loop(now){

@@ -3,20 +3,23 @@ import {createHydrology,addSurfaceWater,stepHydrology} from './hydrology.js';
 import {createAtmosphere,updateAtmosphere} from './atmosphere.js';
 import {stepCloudMicrophysics} from './cloud-microphysics.js';
 import {createWeatherSystems,stepWeatherSystems,addFront} from './weather-systems.js';
+import {createSynopticState,stepSynoptic,sampleWind} from './synoptic.js';
 const R=(a,b)=>a+Math.random()*(b-a),C=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function createWorld(width=1000,height=560){
- const map='alpine';return {width,height,map,clock:12,season:'winter',paused:false,speed:1,temperature:-4,humidity:68,pressure:1013,wind:12,windDirection:0,precipitation:'auto',cloudType:'auto',clouds:mapSeedClouds(map,width,height),drops:[],flakes:[],hail:[],vapor:[],fog:[],debris:[],lightnings:[],snowpack:Array.from({length:160},()=>0),lakeLevel:.35,runoff:0,evaporation:0,stormEnergy:0,convection:true,autoPrecip:true,orographic:true,autoAvalanche:false,volcanicAsh:[],events:[],simSeconds:0,temperatureProfile:[-4,-7,-12,-18,-25],hydrology:createHydrology(160),atmosphere:createAtmosphere(),weatherSystems:createWeatherSystems(),shader:'cinematic'};
+ const map='alpine';return {width,height,map,clock:12,season:'winter',paused:false,speed:1,temperature:-4,humidity:68,pressure:1013,wind:12,windDirection:0,precipitation:'auto',cloudType:'auto',clouds:mapSeedClouds(map,width,height),drops:[],flakes:[],hail:[],vapor:[],fog:[],debris:[],lightnings:[],snowpack:Array.from({length:160},()=>0),lakeLevel:.35,runoff:0,evaporation:0,stormEnergy:0,convection:true,autoPrecip:true,orographic:true,autoAvalanche:false,volcanicAsh:[],events:[],simSeconds:0,temperatureProfile:[-4,-7,-12,-18,-25],hydrology:createHydrology(160),atmosphere:createAtmosphere(),weatherSystems:createWeatherSystems(),synoptic:createSynopticState(),shader:'cinematic'};
 }
-export function setMap(world,map){world.map=MAPS[map]?map:'alpine';world.clouds=mapSeedClouds(world.map,world.width,world.height);world.drops=[];world.flakes=[];world.hail=[];world.fog=[];world.debris=[];world.snowpack.fill(0);world.lakeLevel=MAPS[world.map].water==='lake'?.48:.2;world.runoff=0;world.hydrology=createHydrology(160);world.events.unshift({time:world.clock,text:'نقشه تغییر کرد: '+MAPS[world.map].name});}
+export function setMap(world,map){world.map=MAPS[map]?map:'alpine';world.clouds=mapSeedClouds(world.map,world.width,world.height);world.drops=[];world.flakes=[];world.hail=[];world.fog=[];world.debris=[];world.snowpack.fill(0);world.lakeLevel=MAPS[world.map].water==='lake'?.48:.2;world.runoff=0;world.hydrology=createHydrology(160);world.synoptic=createSynopticState();world.events.unshift({time:world.clock,text:'نقشه تغییر کرد: '+MAPS[world.map].name});}
 export function emitCloud(world,x,y,type='auto'){
  if(world.clouds.length>=36)return;
  if(type==='auto'){type=world.humidity>84&&world.temperature>8?'cumulonimbus':world.temperature< -16?'cirrus':world.humidity>72?'stratus':'cumulus';}
  if(!CLOUDS[type])type='cumulus';
- world.clouds.push({id:Math.random().toString(36).slice(2),x,y,type,moisture:CLOUDS[type].moisture,water:0,charge:0,vx:Math.cos(world.windDirection)*(.08+world.wind/900),vy:0,age:0,seed:Math.random()*10,scale:CLOUDS[type].scale*R(.75,1.25),iceWater:0,updraft:0,opticalDepth:.2});
+ const flow=sampleWind(world,x,y);
+ world.clouds.push({id:Math.random().toString(36).slice(2),x,y,type,moisture:CLOUDS[type].moisture,water:0,charge:0,vx:flow.x*.003,vy:flow.y*.002,age:0,seed:Math.random()*10,scale:CLOUDS[type].scale*R(.75,1.25),iceWater:0,updraft:0,opticalDepth:.2});
 }
 function emit(world,kind,x,y,count=1){
  const list=kind==='snow'?'flakes':kind==='hail'?'hail':kind==='rain'?'drops':kind;
- for(let i=0;i<count;i++){if(world[list].length>=1800)world[list].shift();world[list].push({x:x+R(-55,55),y:y+R(-18,20),vx:Math.cos(world.windDirection)*world.wind*.012+R(-.25,.25),vy:kind==='snow'?R(.65,1.8):kind==='hail'?R(4,8):R(5,9),size:kind==='hail'?R(2,5):R(1,3),life:1,kind});}
+ const flow=sampleWind(world,x,y);
+ for(let i=0;i<count;i++){if(world[list].length>=1800)world[list].shift();world[list].push({x:x+R(-55,55),y:y+R(-18,20),vx:flow.x*.012+R(-.25,.25),vy:kind==='snow'?R(.65,1.8):kind==='hail'?R(4,8):R(5,9),size:kind==='hail'?R(2,5):R(1,3),life:1,kind});}
 }
 function vapor(world,x,y,count=1){for(let i=0;i<count;i++)world.vapor.push({x:x+R(-18,18),y:y+R(-2,10),vx:R(-.15,.15),vy:R(-.7,-.2),life:R(2,5),size:R(2,6)});}
 function addEvent(world,text){world.events.unshift({time:world.clock,text});world.events=world.events.slice(0,8);}
@@ -40,13 +43,15 @@ function stepWorld(world,dt){
   emitCloud(world,R(w*.18,w*.82),R(h*.12,h*.3),'cumulonimbus');
   addEvent(world,'هسته همرفتی طوفان در کم‌فشار شکل گرفت');
  }
+ stepSynoptic(world,s);
  stepWeatherSystems(world,s,{emitCloud:(x,y,type)=>emitCloud(world,x,y,type),addEvent:(state,message)=>addEvent(state,message)});
  // Cloud lifecycle, transport, condensation, ice growth and precipitation
  for(let i=world.clouds.length-1;i>=0;i--){
   const q=world.clouds[i];
   q.age+=s;
-  q.x+=Math.cos(world.windDirection)*(.1+world.wind*.012)*s+(q.vx||0)*s;
-  q.y+=Math.sin(world.windDirection)*world.wind*.001*s+Math.sin(q.age*.015+(q.seed||0))*.04*s;
+  const localWind=sampleWind(world,q.x,q.y);
+  q.x+=localWind.x*.012*s+(q.vx||0)*s;
+  q.y+=localWind.y*.006*s+Math.sin(q.age*.015+(q.seed||0))*.04*s;
   if(q.x>w+180)q.x=-150;
   if(q.x< -180)q.x=w+150;
   const terrain=terrainY(C(q.x,0,w),w,h,world.map);

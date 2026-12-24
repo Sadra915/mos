@@ -57,6 +57,6 @@ export function terrainY(x,w,h,map='alpine'){
  }
 }
 export function mapSeedClouds(map,w,h){
- const types=map==='coast'||map==='wetlands'||map==='tropical'?['stratus','cumulus','cumulonimbus']:map==='arctic'||map==='glacier'||map==='fjord'?['cirrus','stratus']:map==='volcanic'?['cumulus','cumulonimbus']:['cumulus','altocumulus','cirrus'];
+ const types=map==='coast'||map==='wetlands'||map==='rainforest'?['stratus','cumulus','cumulonimbus']:map==='arctic'||map==='glacier'||map==='fjord'?['cirrus','stratus']:map==='volcanic'?['cumulus','cumulonimbus']:['cumulus','altocumulus','cirrus'];
  return Array.from({length:Math.max(8,Math.min(18,Math.round(w/180)))},(_,i)=>({id:crypto.randomUUID?.()||String(Math.random()),x:Math.random()*w,y:h*(.14+Math.random()*.25),type:types[i%types.length],moisture:.35+Math.random()*.45,water:0,charge:0,vx:(Math.random()-.5)*.12,vy:0,age:Math.random()*200,seed:Math.random()*10,scale:.65+Math.random()*.75}));
 }
