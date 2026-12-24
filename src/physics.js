@@ -1,8 +1,9 @@
 import {MAPS,CLOUDS,terrainY,mapSeedClouds} from './maps.js';
 import {createHydrology,addSurfaceWater,stepHydrology} from './hydrology.js';
+import {createAtmosphere,updateAtmosphere} from './atmosphere.js';
 const R=(a,b)=>a+Math.random()*(b-a),C=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function createWorld(width=1000,height=560){
- const map='alpine';return {width,height,map,clock:12,season:'winter',paused:false,speed:1,temperature:-4,humidity:68,pressure:1013,wind:12,windDirection:0,precipitation:'auto',cloudType:'auto',clouds:mapSeedClouds(map,width,height),drops:[],flakes:[],hail:[],vapor:[],fog:[],debris:[],lightnings:[],snowpack:Array.from({length:160},()=>0),lakeLevel:.35,runoff:0,evaporation:0,stormEnergy:0,convection:true,autoPrecip:true,orographic:true,autoAvalanche:false,volcanicAsh:[],events:[],simSeconds:0,temperatureProfile:[-4,-7,-12,-18,-25],hydrology:createHydrology(160),shader:'cinematic'};
+ const map='alpine';return {width,height,map,clock:12,season:'winter',paused:false,speed:1,temperature:-4,humidity:68,pressure:1013,wind:12,windDirection:0,precipitation:'auto',cloudType:'auto',clouds:mapSeedClouds(map,width,height),drops:[],flakes:[],hail:[],vapor:[],fog:[],debris:[],lightnings:[],snowpack:Array.from({length:160},()=>0),lakeLevel:.35,runoff:0,evaporation:0,stormEnergy:0,convection:true,autoPrecip:true,orographic:true,autoAvalanche:false,volcanicAsh:[],events:[],simSeconds:0,temperatureProfile:[-4,-7,-12,-18,-25],hydrology:createHydrology(160),atmosphere:createAtmosphere(),shader:'cinematic'};
 }
 export function setMap(world,map){world.map=MAPS[map]?map:'alpine';world.clouds=mapSeedClouds(world.map,world.width,world.height);world.drops=[];world.flakes=[];world.hail=[];world.fog=[];world.debris=[];world.snowpack.fill(0);world.lakeLevel=MAPS[world.map].water==='lake'?.48:.2;world.runoff=0;world.hydrology=createHydrology(160);world.events.unshift({time:world.clock,text:'نقشه تغییر کرد: '+MAPS[world.map].name});}
 export function emitCloud(world,x,y,type='auto'){
@@ -69,6 +70,7 @@ function stepWorld(world,dt){
  if(world.humidity>90&&world.temperature<8&&Math.random()<.01*s&&world.fog.length<24){world.fog.push({x:R(0,w),y:R(h*.68,h*.82),scale:R(.6,1.5),vx:world.wind*.002,alpha:R(.08,.2),life:R(10,30)});}
  for(const key of ['vapor','fog','lightnings','debris']){const a=world[key];for(let i=a.length-1;i>=0;i--){const p=a[i];p.x+=(p.vx||0)*s;p.y+=(p.vy||0)*s;p.life-=key==='lightnings'?.0015*s:.002*s;if(p.life<=0||p.y>h+40)a.splice(i,1);}}
  stepHydrology(world,s);
+ updateAtmosphere(world,s);
  if(world.map==='volcanic'&&Math.random()<.001*s)world.volcanicAsh.push({x:R(0,w),y:-5,vy:R(.5,1.4),life:10});
  for(let i=world.volcanicAsh.length-1;i>=0;i--){const p=world.volcanicAsh[i];p.y+=p.vy*s;p.life-=.01*s;if(p.life<=0)world.volcanicAsh.splice(i,1);}
 }

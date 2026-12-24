@@ -47,6 +47,7 @@
     <section class="control-deck">
       <nav class="tabs" aria-label="بخش‌های آزمایشگاه">
         <button class="tab active" data-tab="weather"><span>☷</span> جوّ و هوا</button>
+        <button class="tab" data-tab="science"><span>⌁</span> آزمایشگاه علمی</button>
         <button class="tab" data-tab="render"><span>✧</span> گرافیک و شیدر</button>
         <button class="tab" data-tab="scenarios"><span>◈</span> سناریوها</button>
         <button class="tab" data-tab="replay"><span>⟲</span> ضبط و بازپخش</button>
@@ -98,6 +99,24 @@
             <button id="lightningBtn">ϟ صاعقه</button>
             <button id="resetBtn">↺ بازنشانی آزمایش</button>
           </div>
+        </section>
+
+
+        <section class="tab-panel" id="panel-science">
+          <div class="panel-heading"><div><span class="eyebrow">VERTICAL ATMOSPHERE</span><h2>پروفایل عمودی جو و شاخص‌های همرفت</h2></div><span class="quality-tag">MODEL DIAGNOSTICS</span></div>
+          <div class="diagnostic-grid">
+            <div class="diagnostic-card"><small>نقطه شبنم سطح</small><b id="soundingDewPoint">-- °C</b></div>
+            <div class="diagnostic-card"><small>ارتفاع پایه ابر LCL</small><b id="soundingLcl">-- m</b></div>
+            <div class="diagnostic-card"><small>تراز صفر درجه</small><b id="soundingFreezing">-- m</b></div>
+            <div class="diagnostic-card"><small>CAPE تقریبی</small><b id="soundingCape">-- J/kg</b></div>
+            <div class="diagnostic-card"><small>CIN تقریبی</small><b id="soundingCin">-- J/kg</b></div>
+            <div class="diagnostic-card"><small>برش باد ۰ تا ۶ کیلومتر</small><b id="soundingShear">-- km/h</b></div>
+          </div>
+          <div class="sounding-table">
+            <div class="sounding-row sounding-head"><b>ارتفاع</b><b>دما</b><b>رطوبت</b><b>فشار</b><b>باد</b></div>
+            <div id="soundingRows"><div class="empty-saves">در حال محاسبه پروفایل جو…</div></div>
+          </div>
+          <p class="note">این پروفایل یک مدل تشخیصی ساده‌شده برای آزمایش و آموزش است. مقادیر CAPE، CIN، پایه ابر و برش باد تقریبی‌اند و جایگزین رادیوسوند واقعی یا مدل پیش‌بینی عددی هوا نیستند.</p>
         </section>
 
         <section class="tab-panel" id="panel-render">
