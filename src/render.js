@@ -116,6 +116,8 @@ export async function createScene(host,world,onTap){
   vapor.clear();if(world.vaporFX!==false)for(let p of world.vapor){vapor.circle(p.x,p.y,p.size).fill({color:0xe4f8fb,alpha:.18})}
   fogGraphic.clear();for(let p of world.fog){fogGraphic.ellipse(p.x,p.y,110*p.scale,20*p.scale).fill({color:0xd9e9ee,alpha:p.alpha})}
   fx.clear();
+  if(world.wind>16){const dir=world.windDirection||0,len=12+world.wind*.33;for(let i=0;i<18;i++){let x=seededRand(i+world.clock*2)*W,y=seededRand(i+46)*H*.72,dx=Math.cos(dir)*len,dy=Math.sin(dir)*len;fx.moveTo(x,y).lineTo(x+dx,y+dy).stroke({color:0xe1f6fb,alpha:Math.min(.34,world.wind/380),width:1.1});fx.moveTo(x+dx,y+dy).lineTo(x+dx-Math.cos(dir-.5)*5,y+dy-Math.sin(dir-.5)*5).stroke({color:0xe1f6fb,alpha:Math.min(.34,world.wind/380),width:1});}}
+  if(world.temperature>26&&world.map==='desert'){for(let i=0;i<12;i++){let x=seededRand(i+world.simSeconds*.1)*W,y=H*(.68+seededRand(i+15)*.15);fx.moveTo(x,y).quadraticCurveTo(x+14,y-5,x+27,y).stroke({color:0xf8d5a5,alpha:.11,width:2})}}
   for(let p of world.lightnings){fx.moveTo(p.x,p.y);let x=p.x,y=p.y;for(let i=0;i<6;i++){x+=(seededRand(i+p.x)-.5)*34;y+=16+seededRand(i+10)*19;fx.lineTo(x,y)}fx.stroke({color:0xffffff,alpha:.9,width:2.4})}
   for(let p of world.volcanicAsh){fx.circle(p.x,p.y,2).fill({color:0x53575a,alpha:.48})}
  }
