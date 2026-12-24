@@ -1,4 +1,4 @@
-import {createWorld,stepWorld,emitCloud,triggerAvalanche,setMap,readWeather} from './physics.js';
+import {createWorld,stepWorld,emitCloud,triggerAvalanche,setMap,readWeather,changeSeason} from './physics.js';
 import {MAPS,CLOUDS} from './maps.js';
 import {createScene} from './render.js';
 
@@ -48,6 +48,8 @@ $$('[data-speed]').forEach(btn=>btn.addEventListener('click',()=>{$$('[data-spee
 $$('.tab').forEach(btn=>btn.addEventListener('click',()=>{$$('.tab').forEach(x=>x.classList.toggle('active',x===btn));$$('.tab-panel').forEach(x=>x.classList.toggle('active',x.id==='panel-'+btn.dataset.tab))}));
 $('#mapPreset').addEventListener('change',e=>{setMap(world,e.target.value);world.snowpack.fill(0);$('#sceneName').textContent=MAPS[world.map].name;toast('نقشه جدید بارگذاری شد: '+MAPS[world.map].name)});
 $('#cloudType').addEventListener('change',e=>world.cloudType=e.target.value);
+$('#windDirection').addEventListener('change',e=>{world.windDirection=Number(e.target.value);toast('جهت باد تغییر کرد')});
+$('#seasonPreset').addEventListener('change',e=>{changeSeason(world,e.target.value);$('#temperature').value=world.temperature;updateValue('#tempValue',world.temperature,'°C');toast('فصل جدید: '+e.target.options[e.target.selectedIndex].text)});
 $('#cloudBurstBtn').addEventListener('click',()=>{const types=world.cloudType==='auto'?['cumulus','stratus','cirrus','cumulonimbus','altocumulus']:Array(5).fill(world.cloudType);types.forEach((type,i)=>emitCloud(world,world.width*(.15+i*.16),world.height*(.18+Math.random()*.24),type));toast('چند توده ابر وارد جو شدند')});
 $('#seedCloudBtn').addEventListener('click',()=>{emitCloud(world,world.width*.55,world.height*.26,world.cloudType);toast('ابر تازه ایجاد شد')});
 $('#avalancheBtn').addEventListener('click',()=>{const mass=triggerAvalanche(world);toast('بهمن آغاز شد · برف لغزیده: '+fa(mass))});
