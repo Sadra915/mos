@@ -23,3 +23,8 @@
 .world-wrap #world{z-index:0}
 .world-wrap .map-navigation{pointer-events:auto}
 @media(max-width:560px){.map-navigation{top:55px;gap:4px;padding:4px}.map-navigation button{width:26px;height:25px}.map-navigation span{min-width:68px;font-size:9px}}
+
+.tool-rail{position:absolute;z-index:5;left:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:7px;padding:7px;border:1px solid #ffffff25;border-radius:14px;background:rgba(5,20,32,.76);backdrop-filter:blur(13px);pointer-events:auto}
+.tool-rail button{width:34px;height:34px;border:1px solid #ffffff1b;border-radius:10px;background:#112d40;color:#c7e4ee;font:700 15px Vazirmatn}
+.tool-rail button.active{background:linear-gradient(145deg,#17677a,#244b68);border-color:#78d8df;color:#fff;box-shadow:0 0 0 2px #65d8df22}
+@media(max-width:560px){.tool-rail{left:9px;top:auto;bottom:54px;transform:none;flex-direction:row;gap:4px;padding:5px}.tool-rail button{width:29px;height:29px;font-size:13px}}
