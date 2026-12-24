@@ -27,5 +27,6 @@ jobs:
           node --experimental-default-type=module --check src/render.js
           node --experimental-default-type=module --check src/canvas-fallback.js
           node --experimental-default-type=module --check src/weather-systems.js
+          node --experimental-default-type=module --check src/synoptic.js
       - name: Run simulation tests
         run: node --experimental-default-type=module --test test/*.test.js
