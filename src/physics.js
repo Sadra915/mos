@@ -31,7 +31,7 @@ function stepWorld(world,dt){
   const lift=(Math.max(0,world.temperature+4)*.0008+world.humidity*.000012)*(world.orographic?1.5:1);
   if(Math.random()<lift*s){const x=R(w*.08,w*.94),y=terrainY(x,w,h,world.map)-R(100,230);emitCloud(world,x,y,'auto');}
  }
- // Cloud microphysics, movement and orographic lift
+ // Pressure-driven storm initiation\n if(world.pressure<990&&world.humidity>82&&world.temperature>8&&world.clouds.filter(q=>q.type==='cumulonimbus').length<3&&Math.random()<.0012*s){emitCloud(world,R(w*.18,w*.82),R(h*.12,h*.3),'cumulonimbus');addEvent(world,'هسته همرفتی طوفان در کم‌فشار شکل گرفت');}\n // Cloud microphysics, movement and orographic lift
  for(let i=world.clouds.length-1;i>=0;i--){
   const q=world.clouds[i];q.age+=s;q.x+=Math.cos(world.windDirection)*(.1+world.wind*.012)*s+q.vx*s;q.y+=Math.sin(world.windDirection)*world.wind*.001*s+Math.sin(q.age*.015+q.seed)*.04*s;
   if(q.x>w+180)q.x=-150;if(q.x< -180)q.x=w+150;
@@ -39,8 +39,14 @@ function stepWorld(world,dt){
   q.moisture=C(q.moisture+(world.humidity/100-.55)*.00045*s+mountainBoost*s,0,1.2);
   q.water=C(q.water+(world.humidity/100-.35)*.0003*s,0,2);
   q.charge=C(q.charge+(q.type==='cumulonimbus'?.0009:.00012)*s,0,1.4);
-  if(world.autoPrecip&&q.water>.42&&q.moisture>.48&&Math.random()<(.01+q.water*.008)*s){
-   const cold=world.temperature<=1;const type=q.type==='cumulonimbus'&&q.charge>.7&&Math.random()<.14?'hail':cold?'snow':'rain';emit(world,type,q.x,q.y+35,Math.ceil(q.water*2));q.water=Math.max(.15,q.water-.08);
+  const manualMode=world.precipitation!=='auto'&&world.precipitation!=='none';
+  const canAuto=world.precipitation==='auto'&&world.autoPrecip&&q.water>.42&&q.moisture>.48;
+  const canManual=manualMode&&q.moisture>.28;
+  if((canAuto||canManual)&&Math.random()<(canManual?.028:.01+q.water*.008)*s){
+   const cold=world.temperature<=1;
+   const type=canManual?world.precipitation:(q.type==='cumulonimbus'&&q.charge>.7&&Math.random()<.14?'hail':cold?'snow':'rain');
+   emit(world,type,q.x,q.y+35,canManual?3:Math.ceil(q.water*2));
+   q.water=Math.max(0,q.water-(canManual?.025:.08));
   }
   if(q.charge>.98&&q.type==='cumulonimbus'&&Math.random()<.003*s){world.lightnings.push({x:q.x,y:q.y+25,life:.22});q.charge*=.45;addEvent(world,'تخلیه الکتریکی در ابر طوفانی');}
   if(q.moisture<.08&&q.age>260){world.clouds.splice(i,1);continue;}
