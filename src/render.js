@@ -34,11 +34,11 @@ export async function createScene(host,world,onTap){
  await app.init({resizeTo:host,antialias:true,autoDensity:true,resolution:Math.min(devicePixelRatio||1,1.5),backgroundAlpha:0,preference:['webgl','canvas'],powerPreference:'high-performance',hello:false,roundPixels:false});
  const old=host.querySelector('#world');old.replaceWith(app.canvas);app.canvas.id='world';app.canvas.setAttribute('aria-label','جهان دوبعدی شبیه‌سازی آب‌وهوا');
  app.stage.sortableChildren=true;app.stage.eventMode='static';app.stage.hitArea=app.screen;
- const layers={sky:new PIXI.Container(),rays:new PIXI.Container(),mountains:new PIXI.Container(),water:new PIXI.Container(),terrain:new PIXI.Container(),snow:new PIXI.Container(),shadows:new PIXI.Container(),clouds:new PIXI.Container(),fog:new PIXI.Container(),precip:new PIXI.Container(),fx:new PIXI.Container(),vapor:new PIXI.Container()};
+ const layers={sky:new PIXI.Container(),rays:new PIXI.Container(),mountains:new PIXI.Container(),water:new PIXI.Container(),surfaceWater:new PIXI.Container(),terrain:new PIXI.Container(),snow:new PIXI.Container(),shadows:new PIXI.Container(),clouds:new PIXI.Container(),fog:new PIXI.Container(),precip:new PIXI.Container(),fx:new PIXI.Container(),vapor:new PIXI.Container()};
  Object.entries(layers).forEach(([k,v],i)=>{v.zIndex=i;app.stage.addChild(v)});
  const skySprite=new PIXI.Sprite(gradientTexture());layers.sky.addChild(skySprite);const skyFilter=makeShader(PIXI,'sky');if(skyFilter)skySprite.filters=[skyFilter];
  const waterFilter=makeShader(PIXI,'water');if(waterFilter)layers.water.filters=[waterFilter];
- let cloudNodes=new Map(),W=app.screen.width,H=app.screen.height,frame=0,terrainGraphics=null,snowGraphics=null,waterGraphics=null,lastQuality='medium';
+ let cloudNodes=new Map(),W=app.screen.width,H=app.screen.height,frame=0,terrainGraphics=null,snowGraphics=null,waterGraphics=null,hydrologyGraphics=null,lastQuality='medium';
  const fogBlur=new PIXI.BlurFilter({strength:12,quality:2});layers.fog.filters=[fogBlur];
  const sunGlow=new PIXI.Graphics();layers.rays.addChild(sunGlow);
  const sun=new PIXI.Graphics();layers.rays.addChild(sun);
@@ -52,7 +52,7 @@ export async function createScene(host,world,onTap){
   rebuildMap();
  }
  function rebuildMap(){
-  layers.mountains.removeChildren();layers.water.removeChildren();layers.terrain.removeChildren();layers.snow.removeChildren();layers.shadows.removeChildren();layers.rays.removeChildren();layers.rays.addChild(sunGlow,sun);
+  layers.mountains.removeChildren();layers.water.removeChildren();layers.surfaceWater.removeChildren();layers.terrain.removeChildren();layers.snow.removeChildren();layers.shadows.removeChildren();layers.rays.removeChildren();layers.rays.addChild(sunGlow,sun);
   const map=MAPS[world.map]||MAPS.alpine;
   // Distant mountain silhouettes
   const back=new PIXI.Graphics();back.moveTo(0,H*.74);for(let x=0;x<=W;x+=8){let y;if(map.type==='volcanic')y=H*(.63-.23*Math.exp(-(((x/W-.55)*7)**2)));else if(map.type==='desert')y=H*(.69+.018*Math.sin(x*.012));else y=H*(.64-.12*Math.sin(x/W*Math.PI*2+.4)-.05*Math.sin(x*.025));back.lineTo(x,y)}back.lineTo(W,H);back.lineTo(0,H);back.closePath().fill({color:map.type==='desert'?0x97795d:0x5c8293,alpha:.72});layers.mountains.addChild(back);
@@ -62,7 +62,7 @@ export async function createScene(host,world,onTap){
   if(map.water==='ocean'||map.water==='seaice'){let y=H*.84;waterGraphics.rect(0,y,W,H-y).fill({color:map.water==='seaice'?0xa9d0d9:0x216d91,alpha:map.water==='seaice'?.78:.96});for(let i=0;i<18;i++){let yy=y+10+i*7;waterGraphics.moveTo(0,yy).quadraticCurveTo(W*.4,yy-5,W,yy+2).stroke({color:0xa8e5ee,alpha:.13,width:1.5})}}
   else if(map.water==='lake'){let ly=H*(.82-world.lakeLevel*.08);waterGraphics.ellipse(W*.52,ly,W*.22,H*.035).fill({color:0x176b89,alpha:.95});waterGraphics.ellipse(W*.52,ly-2,W*.18,H*.015).fill({color:0x7ad4df,alpha:.22})}
   else if(map.water==='river'){waterGraphics.moveTo(W*.06,H*.93).bezierCurveTo(W*.3,H*.82,W*.55,H*.98,W*.8,H*.86).stroke({color:0x318eaa,width:10,alpha:.8});waterGraphics.moveTo(W*.06,H*.93).bezierCurveTo(W*.3,H*.82,W*.55,H*.98,W*.8,H*.86).stroke({color:0xa4e4e6,width:2,alpha:.42})}
-  layers.water.addChild(waterGraphics);layers.water.zIndex=map.water==='lake'?4.5:3;
+  layers.water.addChild(waterGraphics);layers.water.zIndex=map.water==='lake'?4.5:3;hydrologyGraphics=new PIXI.Graphics();layers.surfaceWater.addChild(hydrologyGraphics);
   // Terrain body
   terrainGraphics=new PIXI.Graphics();terrainGraphics.moveTo(0,H);for(let x=0;x<=W;x+=4)terrainGraphics.lineTo(x,terrainY(x,W,H,world.map));terrainGraphics.lineTo(W,H);terrainGraphics.closePath().fill({color:map.type==='desert'?0xb58a5d:map.type==='arctic'?0x829eaa:map.type==='volcanic'?0x43565a:0x425f55});
   if(map.type!=='desert'&&map.type!=='coast'){
@@ -75,6 +75,18 @@ export async function createScene(host,world,onTap){
   snowGraphics=new PIXI.Graphics();layers.snow.addChild(snowGraphics);
   if(world.groundSnow!==undefined)drawSnow();
   if(skyFilter){skySprite.filters=[skyFilter]}
+ }
+ function drawHydrology(){
+  if(!hydrologyGraphics||!world.hydrology?.surface)return;
+  hydrologyGraphics.clear();
+  const values=world.hydrology.surface,n=values.length;
+  for(let i=0;i<n;i++){
+   const depth=values[i];if(depth<.012)continue;
+   const x=i/n*W,base=terrainY(x,W,H,world.map),width=W/n+1;
+   const alpha=Math.min(.62,.12+depth*.55);
+   hydrologyGraphics.ellipse(x+width*.5,base-1,width*.58,Math.min(8,2+depth*7)).fill({color:0x45b9d1,alpha});
+   if(depth>.22)hydrologyGraphics.moveTo(x,base-2).lineTo(x+width,base-2).stroke({color:0xa6edf3,alpha:alpha*.5,width:1});
+  }
  }
  function drawSnow(){
   if(!snowGraphics)return;snowGraphics.clear();
@@ -132,7 +144,7 @@ export async function createScene(host,world,onTap){
  function render(worldState){
   if(worldState.map!==currentMap){currentMap=worldState.map;rebuildMap();cloudNodes.forEach(n=>{n.root.destroy({children:true});n.groundShadow.destroy()});cloudNodes.clear()}
   if(world.quality!==lastQuality){lastQuality=world.quality;app.ticker.maxFPS=lastQuality==='low'?30:60;fogBlur.strength=lastQuality==='low'?5:lastQuality==='high'?16:10;}syncClouds();drawSnowAndParticles();drawLighting(worldState.clock);
-  if(frame++%8===0)drawSnow();if(frame%20===0&&world.map==='lake'){waterGraphics.clear();let ly=H*(.82-world.lakeLevel*.08);waterGraphics.ellipse(W*.52,ly,W*.22,H*.035).fill({color:0x176b89,alpha:.95});waterGraphics.ellipse(W*.52,ly-2,W*.18,H*.015).fill({color:0x7ad4df,alpha:.22})}
+  if(frame++%8===0){drawSnow();drawHydrology();}if(frame%20===0&&world.map==='lake'){waterGraphics.clear();let ly=H*(.82-world.lakeLevel*.08);waterGraphics.ellipse(W*.52,ly,W*.22,H*.035).fill({color:0x176b89,alpha:.95});waterGraphics.ellipse(W*.52,ly-2,W*.18,H*.015).fill({color:0x7ad4df,alpha:.22})}
   if(frame%180===0){const fps=app.ticker.FPS;const el=document.querySelector('#fpsReadout');if(el)el.textContent=Math.round(fps)+' FPS'}
  }
  let currentMap=world.map;resize();app.stage.on('pointerdown',e=>{const p=e.global;onTap?.(p.x,p.y)});app.ticker.maxFPS=60;app.ticker.minFPS=24;
