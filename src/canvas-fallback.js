@@ -113,8 +113,11 @@ export async function createCanvasScene(host,world,onTap){
   for(const p of world.lightnings||[]){ctx.beginPath();ctx.moveTo(p.x,p.y);let x=p.x,y=p.y;for(let i=0;i<6;i++){x+=Math.sin(i*13+p.x)*16;y+=18;ctx.lineTo(x,y)}ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=2.5;ctx.stroke()}
   for(const p of world.debris||[]){ctx.beginPath();ctx.arc(p.x,p.y,p.size||2,0,Math.PI*2);ctx.fillStyle='#e7f2f5';ctx.fill()}
  }
+ function drawFronts(){
+  for(const front of world.weatherSystems?.fronts||[]){const x=clamp(front.x,0,width);ctx.strokeStyle=front.type==='cold'?'rgba(75,177,255,.82)':front.type==='warm'?'rgba(255,154,103,.82)':front.type==='occluded'?'rgba(182,154,255,.82)':'rgba(195,140,255,.82)';ctx.lineWidth=2+front.strength*1.5;ctx.beginPath();ctx.moveTo(x,8);ctx.lineTo(x,height*.76);ctx.stroke();for(let y=34;y<height*.7;y+=34){ctx.beginPath();if(front.type==='cold'){ctx.moveTo(x-7,y+6);ctx.lineTo(x,y);ctx.lineTo(x+7,y+6)}else{ctx.arc(x,y,5,0,Math.PI*2)}ctx.stroke()}}
+ }
  function render(){
-  ctx.clearRect(0,0,width,height);drawSky();drawWater();drawTerrain();drawClouds();drawParticles();
+  ctx.clearRect(0,0,width,height);drawSky();drawWater();drawTerrain();drawClouds();drawParticles();drawFronts();
   if(world.wind>16){ctx.strokeStyle='rgba(230,247,252,.23)';ctx.lineWidth=1;for(let i=0;i<18;i++){const x=(i*83+world.simSeconds*world.wind*.18)%width,y=(i*47)%Math.max(1,height*.7);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+18+world.wind*.25,y+Math.sin(world.windDirection)*5);ctx.stroke()}}
  }
  function loop(now){
