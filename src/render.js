@@ -11,14 +11,14 @@ function makeShader(PIXI,kind){
  try{
   if(kind==='sky')return PIXI.Filter.from({gl:{fragment:`
    in vec2 vTextureCoord; out vec4 finalColor; uniform sampler2D uTexture;
-   uniform float uTime; uniform float uHaze; uniform float uStorm; uniform float uSunset;
+   uniform float uTime; uniform float uHaze; uniform float uStorm; uniform float uSunset; uniform float uAurora; uniform float uThermal; uniform float uNoir;
    void main(){vec2 uv=vTextureCoord;vec4 base=texture(uTexture,uv);
     float horizon=smoothstep(.15,.92,uv.y);float clouds=sin(uv.x*11.0+uTime*.015)*sin(uv.y*8.0-uTime*.008);
     vec3 haze=mix(vec3(.58,.73,.79),vec3(.39,.48,.59),uStorm);
     base.rgb=mix(base.rgb,haze,clamp(uHaze*horizon+max(0.0,clouds)*.025,0.0,.62));
     vec3 sunset=vec3(1.0,.43,.22);base.rgb=mix(base.rgb,sunset,uSunset*horizon*.38);
-    base.rgb*=1.0-uStorm*.18;finalColor=base;}
-  `},resources:{skyUniforms:{uTime:{value:0,type:'f32'},uHaze:{value:.18,type:'f32'},uStorm:{value:0,type:'f32'},uSunset:{value:0,type:'f32'}}}});
+    float wave=sin(uv.x*17.0+uTime*.015)*.5+.5;vec3 aurora=vec3(.12,.95,.63)*smoothstep(.72,.98,wave)*uAurora*(1.0-uv.y);base.rgb+=aurora*.48;vec3 thermal=mix(vec3(.05,.18,.72),vec3(.95,.29,.12),uv.y);base.rgb=mix(base.rgb,thermal,uThermal*.52);float lum=dot(base.rgb,vec3(.299,.587,.114));base.rgb=mix(base.rgb,vec3(lum),uNoir);base.rgb*=1.0-uStorm*.18;finalColor=base;}
+  `},resources:{skyUniforms:{uTime:{value:0,type:'f32'},uHaze:{value:.18,type:'f32'},uStorm:{value:0,type:'f32'},uSunset:{value:0,type:'f32'},uAurora:{value:0,type:'f32'},uThermal:{value:0,type:'f32'},uNoir:{value:0,type:'f32'}}}});
   return PIXI.Filter.from({gl:{fragment:`
    in vec2 vTextureCoord; out vec4 finalColor; uniform sampler2D uTexture;
    uniform float uTime; uniform float uWaveAmp; uniform float uWaveFreq;
@@ -60,9 +60,9 @@ export async function createScene(host,world,onTap){
   // Water body
   waterGraphics=new PIXI.Graphics();
   if(map.water==='ocean'||map.water==='seaice'){let y=H*.84;waterGraphics.rect(0,y,W,H-y).fill({color:map.water==='seaice'?0xa9d0d9:0x216d91,alpha:map.water==='seaice'?.78:.96});for(let i=0;i<18;i++){let yy=y+10+i*7;waterGraphics.moveTo(0,yy).quadraticCurveTo(W*.4,yy-5,W,yy+2).stroke({color:0xa8e5ee,alpha:.13,width:1.5})}}
-  else if(map.water==='lake'){waterGraphics.ellipse(W*.52,H*.81,W*.22,H*.035).fill({color:0x176b89,alpha:.95});waterGraphics.ellipse(W*.52,H*.80,W*.18,H*.015).fill({color:0x7ad4df,alpha:.22})}
+  else if(map.water==='lake'){let ly=H*(.82-world.lakeLevel*.08);waterGraphics.ellipse(W*.52,ly,W*.22,H*.035).fill({color:0x176b89,alpha:.95});waterGraphics.ellipse(W*.52,ly-2,W*.18,H*.015).fill({color:0x7ad4df,alpha:.22})}
   else if(map.water==='river'){waterGraphics.moveTo(W*.06,H*.93).bezierCurveTo(W*.3,H*.82,W*.55,H*.98,W*.8,H*.86).stroke({color:0x318eaa,width:10,alpha:.8});waterGraphics.moveTo(W*.06,H*.93).bezierCurveTo(W*.3,H*.82,W*.55,H*.98,W*.8,H*.86).stroke({color:0xa4e4e6,width:2,alpha:.42})}
-  layers.water.addChild(waterGraphics);
+  layers.water.addChild(waterGraphics);layers.water.zIndex=map.water==='lake'?4.5:3;
   // Terrain body
   terrainGraphics=new PIXI.Graphics();terrainGraphics.moveTo(0,H);for(let x=0;x<=W;x+=4)terrainGraphics.lineTo(x,terrainY(x,W,H,world.map));terrainGraphics.lineTo(W,H);terrainGraphics.closePath().fill({color:map.type==='desert'?0xb58a5d:map.type==='arctic'?0x829eaa:map.type==='volcanic'?0x43565a:0x425f55});
   if(map.type!=='desert'&&map.type!=='coast'){
@@ -80,7 +80,7 @@ export async function createScene(host,world,onTap){
   if(!snowGraphics)return;snowGraphics.clear();
   snowGraphics.moveTo(0,terrainY(0,W,H,world.map)-world.snowpack[0]*.45);
   for(let i=1;i<world.snowpack.length;i++){let x=i/(world.snowpack.length-1)*W;snowGraphics.lineTo(x,terrainY(x,W,H,world.map)-world.snowpack[i]*.45)}
-  snowGraphics.lineTo(W,H);snowGraphics.lineTo(0,H);snowGraphics.closePath().fill({color:0xeaf6ff,alpha:.92});
+  for(let i=world.snowpack.length-1;i>=0;i--){let x=i/(world.snowpack.length-1)*W;snowGraphics.lineTo(x,terrainY(x,W,H,world.map)+2)}snowGraphics.closePath().fill({color:0xeaf6ff,alpha:.96});
   // snow caps and wind-carved ridges
   for(let i=0;i<world.snowpack.length;i+=7){let x=i/(world.snowpack.length-1)*W,y=terrainY(x,W,H,world.map)-world.snowpack[i]*.45;snowGraphics.moveTo(x,y).lineTo(x+18,y-2).stroke({color:0xffffff,alpha:.32,width:2})}
  }
@@ -123,13 +123,13 @@ export async function createScene(host,world,onTap){
   sunGlow.circle(sx,sy,rr).fill({color:0xffe6a1,alpha:.055+day*.07});sunGlow.circle(sx,sy,rr*.55).fill({color:0xfff0c4,alpha:.045});
   sun.circle(sx,sy,Math.max(6,Math.min(W,H)*.025)).fill({color:day>.1?0xffefc6:0xd9e8ff,alpha:.96});
   if(day<.08){for(let i=0;i<36;i++){let x=seededRand(i+14)*W,y=seededRand(i+72)*H*.6;sunGlow.circle(x,y,1+seededRand(i+99)*1.3).fill({color:0xffffff,alpha:.35+seededRand(i+33)*.45})}}
-  if(skyFilter){const u=skyFilter.resources.skyUniforms.uniforms;u.uTime=time*60;u.uHaze=world.humidity/220;u.uStorm=world.pressure<990?Math.min(.8,(990-world.pressure)/60):0;u.uSunset=clamp(1-Math.abs(time-18)/3,0,1)*.7;}
+  if(skyFilter){const u=skyFilter.resources.skyUniforms.uniforms;u.uTime=time*60;u.uHaze=world.humidity/220;u.uStorm=world.pressure<990?Math.min(.8,(990-world.pressure)/60):0;u.uSunset=world.shader==='sunset'?0.85:clamp(1-Math.abs(time-18)/3,0,1)*.7;u.uAurora=world.shader==='aurora'?1:0;u.uThermal=world.shader==='thermal'?1:0;u.uNoir=world.shader==='noir'?1:0;if(world.shader==='storm')u.uStorm=Math.max(u.uStorm,.7);}
   if(waterFilter){const u=waterFilter.resources.waterUniforms.uniforms;u.uTime=time*45;u.uWaveAmp=.001+world.wind*.000018;u.uWaveFreq=24+world.wind*.12;}
  }
  function render(worldState){
   if(worldState.map!==currentMap){currentMap=worldState.map;rebuildMap();cloudNodes.forEach(n=>n.root.destroy({children:true}));cloudNodes.clear()}
   syncClouds();drawSnowAndParticles();drawLighting(worldState.clock);
-  if(frame++%8===0)drawSnow();
+  if(frame++%8===0)drawSnow();if(frame%20===0&&world.map==='lake'){waterGraphics.clear();let ly=H*(.82-world.lakeLevel*.08);waterGraphics.ellipse(W*.52,ly,W*.22,H*.035).fill({color:0x176b89,alpha:.95});waterGraphics.ellipse(W*.52,ly-2,W*.18,H*.015).fill({color:0x7ad4df,alpha:.22})}
   if(frame%180===0){const fps=app.ticker.FPS;const el=document.querySelector('#fpsReadout');if(el)el.textContent=Math.round(fps)+' FPS'}
  }
  let currentMap=world.map;resize();app.stage.on('pointerdown',e=>{const p=e.global;onTap?.(p.x,p.y)});app.ticker.maxFPS=60;app.ticker.minFPS=24;
