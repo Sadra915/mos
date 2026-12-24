@@ -103,7 +103,7 @@
         <section class="tab-panel" id="panel-render">
           <div class="panel-heading"><div><span class="eyebrow">VISUAL ENGINE</span><h2>موتور تصویر و شیدر</h2></div><span class="quality-tag">CANVAS FX</span></div>
           <div class="render-grid">
-            <label class="render-control"><span>کیفیت رندر</span><select id="quality"><option value="low">اقتصادی · مناسب موبایل</option><option value="medium" selected>متعادل</option><option value="high">فوق‌العاده</option></select></label>
+            <label class="render-control"><span>پروفایل شیدر</span><select id="shaderPreset"><option value="cinematic" selected>سینمایی و واقع‌گرا</option><option value="storm">طوفانی و سرد</option><option value="sunset">غروب گرم</option><option value="aurora">شفق قطبی</option><option value="thermal">نمای حرارتی</option><option value="noir">تک‌رنگ علمی</option></select></label><label class="render-control"><span>کیفیت رندر</span><select id="quality"><option value="low">اقتصادی · مناسب موبایل</option><option value="medium" selected>متعادل</option><option value="high">فوق‌العاده</option></select></label>
             <label class="render-control"><span>تراکم جزئیات ابر</span><input id="cloudDetail" type="range" min="1" max="5" value="3"><output id="cloudDetailValue">۳</output></label>
             <label class="render-control"><span>نور حجمی ابرها</span><input id="volumetric" type="range" min="0" max="100" value="75"><output id="volumetricValue">۷۵٪</output></label>
             <label class="render-control"><span>شدت سایه روی زمین</span><input id="shadows" type="range" min="0" max="100" value="65"><output id="shadowsValue">۶۵٪</output></label>
@@ -147,7 +147,7 @@
     <footer class="statusbar">
       <div><span class="status-dot"></span><span id="engineStatus">موتور فیزیک فعال</span></div>
       <div class="status-stats"><span>ابرها <b id="cloudCount">۰</b></span><span>برف زمین <b id="snowDepth">۰ cm</b></span><span>رود آب <b id="runoff">۰</b></span></div>
-      <span class="version">ATMOS ENGINE 0.2.0 · PIXIJS 8.24</span>
+      <span class="version">ATMOS ENGINE 0.2.0 · PIXIJS 8.24</span><span class="version" id="fpsReadout">-- FPS</span>
     </footer>
   </main>
   <script type="module" src="./app.js"></script>
