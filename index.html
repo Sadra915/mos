@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#071522">
+  <meta name="description" content="Atmos 2D؛ آزمایشگاه تعاملی آب‌وهوا با ابرهای پویا، بارش، چرخه آب، برف انباشته و بهمن.">
+  <title>Atmos 2D | آزمایشگاه خدای آب‌وهوا</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark"><span>◉</span><i></i></div>
+        <div><strong>ATMOS <b>2D</b></strong><small>آزمایشگاه خدای آب‌وهوا</small></div>
+      </div>
+      <div class="top-actions">
+        <div class="live-pill"><i></i><span>شبیه‌سازی زنده</span></div>
+        <button class="icon-btn" id="pauseBtn" aria-label="توقف یا ادامه"><span id="pauseGlyph">Ⅱ</span></button>
+        <button class="icon-btn" id="fullscreenBtn" aria-label="تمام صفحه">⛶</button>
+      </div>
+    </header>
+
+    <section class="world-wrap">
+      <canvas id="world" aria-label="نمای دوبعدی شبیه‌سازی آب‌وهوا"></canvas>
+      <div class="world-vignette"></div>
+      <div class="hud hud-left">
+        <div class="hud-chip"><span class="hud-dot cyan"></span><span id="weatherLabel">هوای نیمه‌ابری</span></div>
+        <div class="hud-chip"><span class="muted">زمان شبیه‌سازی</span><strong id="clock">۱۲:۰۰</strong></div>
+      </div>
+      <div class="hud hud-right">
+        <div class="temp-readout"><strong id="tempReadout">−۴°</strong><small>دمای سطح</small></div>
+        <div class="hud-line"><span>رطوبت</span><b id="humidityReadout">۶۸٪</b></div>
+        <div class="hud-line"><span>باد</span><b id="windReadout">۱۲ km/h</b></div>
+      </div>
+      <div class="scene-caption"><span class="caption-line"></span><span id="sceneName">دره آلپ · ارتفاع ۲۴۰۰ متر</span></div>
+      <div class="canvas-hint" id="canvasHint">روی آسمان لمس کن تا ابر تازه بسازی</div>
+      <div class="event-toast" id="eventToast"></div>
+      <div class="sim-badge"><span class="pulse"></span> LIVE PHYSICS</div>
+    </section>
+
+    <section class="control-deck">
+      <nav class="tabs" aria-label="بخش‌های آزمایشگاه">
+        <button class="tab active" data-tab="weather"><span>☷</span> جوّ و هوا</button>
+        <button class="tab" data-tab="render"><span>✧</span> گرافیک و شیدر</button>
+        <button class="tab" data-tab="scenarios"><span>◈</span> سناریوها</button>
+        <button class="tab" data-tab="replay"><span>⟲</span> ضبط و بازپخش</button>
+      </nav>
+
+      <div class="deck-content">
+        <section class="tab-panel active" id="panel-weather">
+          <div class="panel-heading">
+            <div><span class="eyebrow">ATMOSPHERIC CONTROLS</span><h2>فرماندهی جوّ</h2></div>
+            <div class="panel-heading-actions">
+              <button class="soft-btn" id="seedCloudBtn">＋ تشکیل ابر</button>
+              <button class="soft-btn danger-soft" id="avalancheBtn">⌁ بهمن</button>
+            </div>
+          </div>
+          <div class="metrics-grid">
+            <label class="control-card">
+              <div class="control-top"><span class="control-icon warm">☼</span><span>دمای هوا</span><output id="tempValue">−۴°C</output></div>
+              <input id="temperature" type="range" min="-35" max="35" value="-4" step="1">
+              <div class="range-ends"><span>−۳۵° یخبندان</span><span>۳۵° گرم</span></div>
+            </label>
+            <label class="control-card">
+              <div class="control-top"><span class="control-icon blue">◌</span><span>رطوبت نسبی</span><output id="humidityValue">۶۸٪</output></div>
+              <input id="humidity" type="range" min="0" max="100" value="68" step="1">
+              <div class="range-ends"><span>خشک</span><span>اشباع</span></div>
+            </label>
+            <label class="control-card">
+              <div class="control-top"><span class="control-icon violet">⌁</span><span>فشار هوا</span><output id="pressureValue">۱۰۱۳ hPa</output></div>
+              <input id="pressure" type="range" min="940" max="1050" value="1013" step="1">
+              <div class="range-ends"><span>کم‌فشار</span><span>پرفشار</span></div>
+            </label>
+            <label class="control-card">
+              <div class="control-top"><span class="control-icon mint">➤</span><span>سرعت باد</span><output id="windValue">۱۲ km/h</output></div>
+              <input id="wind" type="range" min="0" max="140" value="12" step="1">
+              <div class="range-ends"><span>آرام</span><span>توفانی</span></div>
+            </label>
+          </div>
+          <div class="lower-controls">
+            <div class="select-group"><span class="field-title">نوع بارش</span>
+              <div class="segmented" id="precipModes">
+                <button class="selected" data-precip="auto">خودکار</button><button data-precip="rain">باران</button><button data-precip="snow">برف</button><button data-precip="hail">تگرگ</button><button data-precip="none">قطع</button>
+              </div>
+            </div>
+            <div class="select-group"><span class="field-title">سرعت زمان</span>
+              <div class="speed-row"><button data-speed="0.5">۰٫۵×</button><button class="selected" data-speed="1">۱×</button><button data-speed="2">۲×</button><button data-speed="4">۴×</button><button data-speed="8">۸×</button></div>
+            </div>
+          </div>
+          <div class="quick-actions">
+            <button id="evaporateBtn">♨ چرخه تبخیر</button>
+            <button id="lightningBtn">ϟ صاعقه</button>
+            <button id="resetBtn">↺ بازنشانی آزمایش</button>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="panel-render">
+          <div class="panel-heading"><div><span class="eyebrow">VISUAL ENGINE</span><h2>موتور تصویر و شیدر</h2></div><span class="quality-tag">CANVAS FX</span></div>
+          <div class="render-grid">
+            <label class="render-control"><span>کیفیت رندر</span><select id="quality"><option value="low">اقتصادی · مناسب موبایل</option><option value="medium" selected>متعادل</option><option value="high">فوق‌العاده</option></select></label>
+            <label class="render-control"><span>تراکم جزئیات ابر</span><input id="cloudDetail" type="range" min="1" max="5" value="3"><output id="cloudDetailValue">۳</output></label>
+            <label class="render-control"><span>نور حجمی ابرها</span><input id="volumetric" type="range" min="0" max="100" value="75"><output id="volumetricValue">۷۵٪</output></label>
+            <label class="render-control"><span>شدت سایه روی زمین</span><input id="shadows" type="range" min="0" max="100" value="65"><output id="shadowsValue">۶۵٪</output></label>
+            <label class="render-control"><span>درخشش نور و بلوم</span><input id="bloom" type="range" min="0" max="100" value="45"><output id="bloomValue">۴۵٪</output></label>
+            <label class="render-control"><span>شدت بافت بارش</span><input id="precipFX" type="range" min="0" max="100" value="80"><output id="precipFXValue">۸۰٪</output></label>
+          </div>
+          <div class="toggle-list">
+            <label><span><b>نور خورشید و پرتوها</b><small>پرتوهای عبوری از شکاف ابرها</small></span><input id="sunRays" type="checkbox" checked><i></i></label>
+            <label><span><b>سایه متحرک ابرها</b><small>تغییر روشنایی زمین با عبور ابر</small></span><input id="cloudShadows" type="checkbox" checked><i></i></label>
+            <label><span><b>درخشش لبه ابر</b><small>نورپردازی لبه‌های روشن</small></span><input id="cloudGlow" type="checkbox" checked><i></i></label>
+            <label><span><b>ذرات تبخیر و مه</b><small>بخار آب و مه نزدیک سطح زمین</small></span><input id="vaporFX" type="checkbox" checked><i></i></label>
+          </div>
+          <p class="note">این نسخه از افکت‌های رویه‌ای Canvas برای رندر سبک و سازگار با موبایل استفاده می‌کند؛ گزینه‌های این بخش ظاهر شبیه شیدر را کنترل می‌کنند، نه فایل‌های GLSL مستقل.</p>
+        </section>
+
+        <section class="tab-panel" id="panel-scenarios">
+          <div class="panel-heading"><div><span class="eyebrow">PRESET MISSIONS</span><h2>جهان‌های آماده</h2></div><span class="scenario-count">۶ آزمایش</span></div>
+          <div class="scenario-grid">
+            <button class="scenario-card featured" data-scenario="mountain"><span class="scenario-icon">❄</span><span class="scenario-name">طوفان برفی کوهستان</span><small>Mountain Snow Storm</small><i>اجرای سناریو ←</i></button>
+            <button class="scenario-card" data-scenario="supercell"><span class="scenario-icon">ϟ</span><span class="scenario-name">ابرچرخندی</span><small>Supercell Thunderstorm</small><i>اجرای سناریو ←</i></button>
+            <button class="scenario-card" data-scenario="blizzard"><span class="scenario-icon">✣</span><span class="scenario-name">کولاک سفید</span><small>Whiteout Blizzard</small><i>اجرای سناریو ←</i></button>
+            <button class="scenario-card" data-scenario="heatwave"><span class="scenario-icon">☀</span><span class="scenario-name">موج گرمایی</span><small>Extreme Heatwave</small><i>اجرای سناریو ←</i></button>
+            <button class="scenario-card" data-scenario="fog"> <span class="scenario-icon">≋</span><span class="scenario-name">دره مه‌آلود</span><small>Valley Fog</small><i>اجرای سناریو ←</i></button>
+            <button class="scenario-card" data-scenario="calm"><span class="scenario-icon">☁</span><span class="scenario-name">آسمان آرام</span><small>Calm Cumulus Day</small><i>اجرای سناریو ←</i></button>
+          </div>
+        </section>
+
+        <section class="tab-panel" id="panel-replay">
+          <div class="panel-heading"><div><span class="eyebrow">TIME MACHINE</span><h2>ضبط و بازپخش جهان</h2></div><span id="recordStatus" class="record-status">آماده</span></div>
+          <div class="replay-box">
+            <div class="replay-orb">⟲</div><div class="replay-copy"><b>لحظه‌های آب‌وهوا را ثبت کن</b><small>پارامترهای جو، ابرها و انباشت برف ذخیره می‌شوند.</small></div>
+          </div>
+          <div class="replay-actions"><button class="primary-btn" id="recordBtn">● شروع ضبط</button><button class="soft-btn" id="playBtn" disabled>▶ بازپخش آخرین ضبط</button><button class="soft-btn" id="saveBtn">⌑ ذخیره آزمایش</button><button class="soft-btn" id="loadBtn">↥ بارگذاری آزمایش</button></div>
+          <div class="timeline-wrap"><div class="timeline-meta"><span>خط زمانی آخرین ضبط</span><b id="timelineDuration">۰ ثانیه</b></div><input id="timeline" type="range" min="0" max="100" value="0" disabled><div class="range-ends"><span>شروع</span><span>پایان</span></div></div>
+          <div class="saved-list" id="savedList"><div class="empty-saves">هنوز آزمایشی ذخیره نشده است.</div></div>
+          <p class="note">ذخیره‌ها روی همین دستگاه باقی می‌مانند. برای انتقال بین دستگاه‌ها، فایل آزمایش را از قابلیت ذخیره مرورگر صادر کن.</p>
+        </section>
+      </div>
+    </section>
+
+    <footer class="statusbar">
+      <div><span class="status-dot"></span><span id="engineStatus">موتور فیزیک فعال</span></div>
+      <div class="status-stats"><span>ابرها <b id="cloudCount">۰</b></span><span>برف زمین <b id="snowDepth">۰ cm</b></span><span>رود آب <b id="runoff">۰</b></span></div>
+      <span class="version">ATMOS ENGINE 0.1.0</span>
+    </footer>
+  </main>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
