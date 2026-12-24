@@ -13,11 +13,13 @@ export function emitCloud(world,x,y,type='auto'){
  if(world.clouds.length>=36)return;
  if(type==='auto'){type=world.humidity>84&&world.temperature>8?'cumulonimbus':world.temperature< -16?'cirrus':world.humidity>72?'stratus':'cumulus';}
  if(!CLOUDS[type])type='cumulus';
- world.clouds.push({id:Math.random().toString(36).slice(2),x,y,type,moisture:CLOUDS[type].moisture,water:0,charge:0,vx:Math.cos(world.windDirection)*(.08+world.wind/900),vy:0,age:0,seed:Math.random()*10,scale:CLOUDS[type].scale*R(.75,1.25),iceWater:0,updraft:0,opticalDepth:.2});
+ const flow=sampleWind(world,x,y);
+ world.clouds.push({id:Math.random().toString(36).slice(2),x,y,type,moisture:CLOUDS[type].moisture,water:0,charge:0,vx:flow.x*.003,vy:flow.y*.002,age:0,seed:Math.random()*10,scale:CLOUDS[type].scale*R(.75,1.25),iceWater:0,updraft:0,opticalDepth:.2});
 }
 function emit(world,kind,x,y,count=1){
  const list=kind==='snow'?'flakes':kind==='hail'?'hail':kind==='rain'?'drops':kind;
- for(let i=0;i<count;i++){if(world[list].length>=1800)world[list].shift();world[list].push({x:x+R(-55,55),y:y+R(-18,20),vx:Math.cos(world.windDirection)*world.wind*.012+R(-.25,.25),vy:kind==='snow'?R(.65,1.8):kind==='hail'?R(4,8):R(5,9),size:kind==='hail'?R(2,5):R(1,3),life:1,kind});}
+ const flow=sampleWind(world,x,y);
+ for(let i=0;i<count;i++){if(world[list].length>=1800)world[list].shift();world[list].push({x:x+R(-55,55),y:y+R(-18,20),vx:flow.x*.012+R(-.25,.25),vy:kind==='snow'?R(.65,1.8):kind==='hail'?R(4,8):R(5,9),size:kind==='hail'?R(2,5):R(1,3),life:1,kind});}
 }
 function vapor(world,x,y,count=1){for(let i=0;i<count;i++)world.vapor.push({x:x+R(-18,18),y:y+R(-2,10),vx:R(-.15,.15),vy:R(-.7,-.2),life:R(2,5),size:R(2,6)});}
 function addEvent(world,text){world.events.unshift({time:world.clock,text});world.events=world.events.slice(0,8);}
