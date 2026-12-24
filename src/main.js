@@ -37,7 +37,7 @@ function syncSounding(){
 function syncMapNav(){
  const view=scene?.viewportWidth||host.clientWidth||900;
  const count=Math.max(1,Math.ceil(world.width/view));
- const index=Math.min(count-1,Math.floor((scene?.cameraX||0)/view));
+ const index=Math.min(count-1,Math.round((scene?.cameraX||0)/view));
  const label=$('#mapRegion');if(label)label.textContent='منطقه '+fa(index+1)+' از '+fa(count);
  const prev=$('#mapPrevBtn'),next=$('#mapNextBtn');if(prev)prev.disabled=index===0;if(next)next.disabled=index>=count-1;
 }
