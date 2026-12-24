@@ -18,13 +18,13 @@ export const CLOUDS={
 export function terrainY(x,w,h,map='alpine'){
  const n=x/w;
  switch(map){
-  case 'lake': return h*(.75-.16*Math.exp(-((n-.5)*5)**2)-.1*Math.exp(-((n-.12)*8)**2)+.025*Math.sin(n*15));
-  case 'coast': return h*(.72+.05*Math.sin(n*8)+.035*Math.sin(n*19)-.1*Math.exp(-((n-.2)*8)**2));
+  case 'lake': return h*(.75-.16*Math.exp(-(((n-.5)*5)**2))-.1*Math.exp(-(((n-.12)*8)**2))+.025*Math.sin(n*15));
+  case 'coast': return h*(.72+.05*Math.sin(n*8)+.035*Math.sin(n*19)-.1*Math.exp(-(((n-.2)*8)**2)));
   case 'arctic': return h*(.78+.018*Math.sin(n*17)+.012*Math.sin(n*43));
-  case 'forest': return h*(.77-.1*Math.exp(-((n-.48)*6)**2)-.05*Math.exp(-((n-.18)*8)**2)+.02*Math.sin(n*24));
+  case 'forest': return h*(.77-.1*Math.exp(-(((n-.48)*6)**2))-.05*Math.exp(-(((n-.18)*8)**2))+.02*Math.sin(n*24));
   case 'desert': return h*(.73+.04*Math.sin(n*8)+.035*Math.sin(n*16));
-  case 'volcanic': return h*(.78-.36*Math.exp(-((n-.53)*8)**2)+.018*Math.sin(n*17));
-  default: return h*(.78-.25*Math.exp(-((n-.7)*4)**2)-.13*Math.exp(-((n-.24)*5)**2)+.025*Math.sin(n*12));
+  case 'volcanic': return h*(.78-.36*Math.exp(-(((n-.53)*8)**2))+.018*Math.sin(n*17));
+  default: return h*(.78-.25*Math.exp(-(((n-.7)*4)**2))-.13*Math.exp(-(((n-.24)*5)**2))+.025*Math.sin(n*12));
  }
 }
 export function mapSeedClouds(map,w,h){const types=map==='coast'?['stratus','cumulus']:map==='arctic'?['cirrus','stratus']:map==='volcanic'?['cumulus','cumulonimbus']:['cumulus','altocumulus','cirrus'];return Array.from({length:7},(_,i)=>({id:crypto.randomUUID?.()||String(Math.random()),x:Math.random()*w,y:h*(.14+Math.random()*.25),type:types[i%types.length],moisture:.35+Math.random()*.45,water:0,charge:0,vx:(Math.random()-.5)*.12,vy:0,age:Math.random()*200,seed:Math.random()*10,scale:.65+Math.random()*.75}));}
