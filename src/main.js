@@ -93,7 +93,9 @@ for(const [id,key] of [['quality','quality'],['cloudDetail','detail'],['volumetr
  $('#'+id).addEventListener('input',e=>{world[key]=id==='quality'?e.target.value:Number(e.target.value);const out=$('#'+id+'Value');if(out)out.textContent=fa(world[key])+(id==='cloudDetail'?'':'٪')});
 }
 $('#shaderPreset').addEventListener('change',e=>{world.shader=e.target.value;toast('پروفایل شیدر: '+e.target.options[e.target.selectedIndex].text)});
-$$('[data-scenario]').forEach(btn=>btn.addEventListener('click',()=>activateScenario(btn.dataset.scenario)));
+$('[data-scenario]').forEach(btn=>btn.addEventListener('click',()=>activateScenario(btn.dataset.scenario)));
+world.activeTool='cloud';
+$('[data-tool]').forEach(btn=>btn.addEventListener('click',()=>{$('[data-tool]').forEach(x=>x.classList.toggle('active',x===btn));world.activeTool=btn.dataset.tool;toast('ابزار فعال: '+btn.dataset.label)}));
 $('#recordBtn').addEventListener('click',()=>{
  if(!recording){recording=true;recordFrames=[];lastRecordAt=0;$('#recordBtn').textContent='■ توقف ضبط';$('#recordBtn').classList.add('recording');$('#recordStatus').textContent='در حال ضبط';toast('ضبط جهان آغاز شد')}
  else{recording=false;world._lastFrames=recordFrames.slice();$('#recordBtn').textContent='● شروع ضبط';$('#recordBtn').classList.remove('recording');$('#recordStatus').textContent='آماده پخش';$('#playBtn').disabled=!recordFrames.length;$('#timeline').disabled=!recordFrames.length;$('#timeline').max=Math.max(1,recordFrames.length-1);$('#timelineDuration').textContent=fa(recordFrames.length*.5)+' ثانیه';toast('ضبط پایان یافت: '+fa(recordFrames.length)+' فریم')}
@@ -106,7 +108,14 @@ renderSaved();
 $('#mapPrevBtn').addEventListener('click',()=>{scene?.panBy(-(scene?.viewportWidth||host.clientWidth)*.82);syncMapNav()});
 $('#mapNextBtn').addEventListener('click',()=>{scene?.panBy((scene?.viewportWidth||host.clientWidth)*.82);syncMapNav()});
 $('#mapHomeBtn').addEventListener('click',()=>{scene?.panTo(0);syncMapNav()});
-try{scene=await createScene(host,world,(x,y)=>{emitCloud(world,x,y,world.cloudType);toast('ابر جدید در لایه جو تشکیل شد')});}
+try{scene=await createScene(host,world,(x,y)=>{
+ const tool=world.activeTool||'cloud';
+ if(tool==='cloud'){emitCloud(world,x,y,world.cloudType);toast('ابر جدید در لایه جو تشکیل شد');return;}
+ if(tool==='heat'){world.temperature=Math.min(45,world.temperature+5);$('#temperature').value=world.temperature;updateValue('#tempValue',world.temperature,'°C');toast('گرمایش موضعی: دمای هوا افزایش یافت');}
+ if(tool==='moisture'){world.humidity=Math.min(100,world.humidity+12);$('#humidity').value=world.humidity;updateValue('#humidityValue',world.humidity,'٪');toast('افزایش رطوبت در آزمایش');}
+ if(tool==='pressure'){world.pressure=Math.max(900,world.pressure-8);$('#pressure').value=world.pressure;updateValue('#pressureValue',world.pressure,' hPa');toast('هسته کم‌فشار تقویت شد');}
+ if(tool==='wind'){world.wind=Math.min(160,world.wind+12);$('#wind').value=world.wind;updateValue('#windValue',world.wind,' km/h');toast('باد تقویت شد');}
+});}
 catch(error){console.error('Graphics engine failed after UI initialization:',error);$('#engineStatus').textContent='موتور گرافیکی در حالت محدود';toast('رندرگر در دسترس نیست؛ کنترل‌های شبیه‌سازی فعال هستند');scene={app:{ticker:{add(){}}},render(){},dispose(){},panBy(){return 0},panTo(){return 0},get cameraX(){return 0},get viewportWidth(){return host.clientWidth||900}};}
 syncMapNav();
 scene.app.ticker.add(ticker=>{
