@@ -2,9 +2,10 @@ import {MAPS,CLOUDS,terrainY,mapSeedClouds} from './maps.js';
 import {createHydrology,addSurfaceWater,stepHydrology} from './hydrology.js';
 import {createAtmosphere,updateAtmosphere} from './atmosphere.js';
 import {stepCloudMicrophysics} from './cloud-microphysics.js';
+import {createWeatherSystems,stepWeatherSystems,addFront} from './weather-systems.js';
 const R=(a,b)=>a+Math.random()*(b-a),C=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function createWorld(width=1000,height=560){
- const map='alpine';return {width,height,map,clock:12,season:'winter',paused:false,speed:1,temperature:-4,humidity:68,pressure:1013,wind:12,windDirection:0,precipitation:'auto',cloudType:'auto',clouds:mapSeedClouds(map,width,height),drops:[],flakes:[],hail:[],vapor:[],fog:[],debris:[],lightnings:[],snowpack:Array.from({length:160},()=>0),lakeLevel:.35,runoff:0,evaporation:0,stormEnergy:0,convection:true,autoPrecip:true,orographic:true,autoAvalanche:false,volcanicAsh:[],events:[],simSeconds:0,temperatureProfile:[-4,-7,-12,-18,-25],hydrology:createHydrology(160),atmosphere:createAtmosphere(),shader:'cinematic'};
+ const map='alpine';return {width,height,map,clock:12,season:'winter',paused:false,speed:1,temperature:-4,humidity:68,pressure:1013,wind:12,windDirection:0,precipitation:'auto',cloudType:'auto',clouds:mapSeedClouds(map,width,height),drops:[],flakes:[],hail:[],vapor:[],fog:[],debris:[],lightnings:[],snowpack:Array.from({length:160},()=>0),lakeLevel:.35,runoff:0,evaporation:0,stormEnergy:0,convection:true,autoPrecip:true,orographic:true,autoAvalanche:false,volcanicAsh:[],events:[],simSeconds:0,temperatureProfile:[-4,-7,-12,-18,-25],hydrology:createHydrology(160),atmosphere:createAtmosphere(),weatherSystems:createWeatherSystems(),shader:'cinematic'};
 }
 export function setMap(world,map){world.map=MAPS[map]?map:'alpine';world.clouds=mapSeedClouds(world.map,world.width,world.height);world.drops=[];world.flakes=[];world.hail=[];world.fog=[];world.debris=[];world.snowpack.fill(0);world.lakeLevel=MAPS[world.map].water==='lake'?.48:.2;world.runoff=0;world.hydrology=createHydrology(160);world.events.unshift({time:world.clock,text:'نقشه تغییر کرد: '+MAPS[world.map].name});}
 export function emitCloud(world,x,y,type='auto'){
@@ -39,6 +40,7 @@ function stepWorld(world,dt){
   emitCloud(world,R(w*.18,w*.82),R(h*.12,h*.3),'cumulonimbus');
   addEvent(world,'هسته همرفتی طوفان در کم‌فشار شکل گرفت');
  }
+ stepWeatherSystems(world,s,{emitCloud:(x,y,type)=>emitCloud(world,x,y,type),addEvent:(state,message)=>addEvent(state,message)});
  // Cloud lifecycle, transport, condensation, ice growth and precipitation
  for(let i=world.clouds.length-1;i>=0;i--){
   const q=world.clouds[i];

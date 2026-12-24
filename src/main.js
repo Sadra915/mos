@@ -1,6 +1,7 @@
 import {createWorld,stepWorld,emitCloud,triggerAvalanche,setMap,readWeather,changeSeason} from './physics.js';
 import {MAPS,CLOUDS} from './maps.js';
 import {createScene} from './render.js';
+import {addFront} from './weather-systems.js';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const fa=n=>new Intl.NumberFormat('fa-IR').format(Math.round(n));
@@ -12,7 +13,7 @@ const scene=await createScene(host,world,(x,y)=>{emitCloud(world,x,y,world.cloud
 world.vaporFX=true;
 let recording=false,recordFrames=[],lastRecordAt=0,playback=null,playFrame=0;
 const saveKey='atmos2d_saves_v2';
-function snapshot(){return JSON.parse(JSON.stringify({clock:world.clock,temperature:world.temperature,humidity:world.humidity,pressure:world.pressure,wind:world.wind,windDirection:world.windDirection,precipitation:world.precipitation,map:world.map,clouds:world.clouds,drops:world.drops,flakes:world.flakes,hail:world.hail,vapor:world.vapor,fog:world.fog,debris:world.debris,lightnings:world.lightnings,snowpack:world.snowpack,lakeLevel:world.lakeLevel,runoff:world.runoff,evaporation:world.evaporation,stormEnergy:world.stormEnergy,temperatureProfile:world.temperatureProfile,hydrology:world.hydrology,atmosphere:world.atmosphere,season:world.season}));}
+function snapshot(){return JSON.parse(JSON.stringify({clock:world.clock,temperature:world.temperature,humidity:world.humidity,pressure:world.pressure,wind:world.wind,windDirection:world.windDirection,precipitation:world.precipitation,map:world.map,clouds:world.clouds,drops:world.drops,flakes:world.flakes,hail:world.hail,vapor:world.vapor,fog:world.fog,debris:world.debris,lightnings:world.lightnings,snowpack:world.snowpack,lakeLevel:world.lakeLevel,runoff:world.runoff,evaporation:world.evaporation,stormEnergy:world.stormEnergy,temperatureProfile:world.temperatureProfile,hydrology:world.hydrology,atmosphere:world.atmosphere,weatherSystems:world.weatherSystems,season:world.season}));}
 function restore(frame){Object.assign(world,JSON.parse(JSON.stringify(frame)));for(const [id,key,suffix] of [['temperature','temperature','°C'],['humidity','humidity','٪'],['pressure','pressure',' hPa'],['wind','wind',' km/h']]){$('#'+id).value=world[key];updateValue('#'+id+'Value',world[key],suffix)}$('#mapPreset').value=world.map;$('#sceneName').textContent=MAPS[world.map]?.name||'نقشه سفارشی';
  const events=world.events.slice(0,3);$('#eventItems').innerHTML=events.length?events.map(e=>'<span class="event-line">'+e.text+'</span>').join(''):'در انتظار تغییرات آب‌وهوا…';}
 function renderSaved(){let list=[];try{list=JSON.parse(localStorage.getItem(saveKey)||'[]')}catch{};$('#savedList').innerHTML=list.length?list.map((x,i)=>'<div class="saved-item"><span>'+x.name+' · '+new Date(x.date).toLocaleDateString('fa-IR')+'</span><button data-load="'+i+'">بارگذاری</button></div>').join(''):'<div class="empty-saves">هنوز آزمایشی ذخیره نشده است.</div>';$$('[data-load]').forEach(b=>b.onclick=()=>{restore(list[+b.dataset.load].state);toast('آزمایش بارگذاری شد')});}
@@ -28,6 +29,7 @@ function syncSounding(){
  updateValue('#soundingCape',d.cape,' J/kg');
  updateValue('#soundingCin',d.cin,' J/kg');
  updateValue('#soundingShear',d.shear06,' km/h');
+ updateValue('#frontCount',world.weatherSystems?.fronts?.length||0,' جبهه');
  const rows=a.levels.slice().reverse().map(level=>'<div class="sounding-row"><b>'+fa(level.altitude/1000)+' km</b><span>'+fa(level.temperature)+'°C</span><span>'+fa(level.humidity)+'٪</span><span>'+fa(level.pressure)+' hPa</span><span>'+fa(level.wind)+' km/h</span></div>').join('');
  const target=$('#soundingRows');if(target)target.innerHTML=rows;
 }
@@ -74,6 +76,8 @@ $('#evaporateBtn').addEventListener('click',()=>{world.humidity=Math.min(100,wor
 $('#fogBtn').addEventListener('click',()=>{for(let i=0;i<14;i++)world.fog.push({x:Math.random()*world.width,y:world.height*(.68+Math.random()*.12),scale:.7+Math.random()*1.7,vx:(Math.random()-.5)*.14,alpha:.1+Math.random()*.1,life:30+Math.random()*25});toast('مه نزدیک سطح زمین تشکیل شد')});
 $('#lakeBtn').addEventListener('click',()=>{setMap(world,'lake');world.lakeLevel=Math.min(1,world.lakeLevel+.35);$('#mapPreset').value='lake';toast('حوضه دریاچه پرآب شد')});
 $('#lightningBtn').addEventListener('click',()=>{world.lightnings.push({x:world.width*.57,y:world.height*.24,life:.22});toast('تخلیه الکتریکی در آسمان')});
+$('#coldFrontBtn').addEventListener('click',()=>{addFront(world,'cold',world.width*.78,.82);toast('جبهه سرد وارد سامانه شد')});
+$('#warmFrontBtn').addEventListener('click',()=>{addFront(world,'warm',world.width*.22,.72);toast('جبهه گرم وارد سامانه شد')});
 $('#resetBtn').addEventListener('click',()=>{if(confirm('پارامترها و جهان از نو ساخته شوند؟'))location.reload()});
 $('#pauseBtn').addEventListener('click',()=>{world.paused=!world.paused;$('#pauseGlyph').textContent=world.paused?'▶':'Ⅱ';$('#engineStatus').textContent=world.paused?'شبیه‌سازی متوقف است':'موتور فیزیک فعال'});
 $('#fullscreenBtn').addEventListener('click',()=>document.fullscreenElement?document.exitFullscreen?.():document.documentElement.requestFullscreen?.());
