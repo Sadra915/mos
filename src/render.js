@@ -86,7 +86,7 @@ export async function createScene(host,world,onTap){
  }
  function addCloudNode(cloud){
   const root=new PIXI.Container();root.x=cloud.x;root.y=cloud.y;root.zIndex=cloud.y;root.alpha=1;
-  const shadow=new PIXI.Graphics(),body=new PIXI.Graphics(),glow=new PIXI.Graphics();const def=CLOUDS[cloud.type]||CLOUDS.cumulus;const scale=cloud.scale||def.scale;
+  const shadow=new PIXI.Graphics(),body=new PIXI.Graphics(),glow=new PIXI.Graphics(),groundShadow=new PIXI.Graphics();const def=CLOUDS[cloud.type]||CLOUDS.cumulus;const scale=cloud.scale||def.scale;
   if(def.kind==='streak'||cloud.type==='cirrus'){
    for(let i=0;i<9;i++){let y=seededRand(i+cloud.seed)*20-10;body.moveTo(-70+i*11,y).quadraticCurveTo(-10+i*8,y-7,75+i*8,y-14).stroke({color:0xf5fbff,alpha:.18+seededRand(i+9)*.22,width:2+seededRand(i+19)*5})}
   }else if(def.kind==='layer'){
@@ -96,19 +96,20 @@ export async function createScene(host,world,onTap){
    for(let i=0;i<9;i++){let x=-36+seededRand(i+cloud.seed)*80,y=18-i*12,r=22+seededRand(i+2)*18;shadow.ellipse(x+5,y+5,r,r*1.03).fill({color:0x354c63,alpha:.29});body.ellipse(x,y,r,r*1.02).fill({color:i<3?0xb7c9d4:0x8fa5b7,alpha:.88})}
    body.ellipse(0,-62,68,22).fill({color:0xe0e9ed,alpha:.87});body.ellipse(45,-56,58,16).fill({color:0xe3edf1,alpha:.7});
   }else{
-   const count=11;for(let i=0;i<count;i++){let x=(seededRand(i+cloud.seed)-.5)*135,y=(seededRand(i+cloud.seed*2)-.5)*42,r=18+seededRand(i+8)*24;shadow.ellipse(x+5,y+7,r*1.1,r*.82).fill({color:0x40596e,alpha:.22});body.ellipse(x,y,r*1.12,r*.84).fill({color:0xb7c9d3,alpha:.78});glow.ellipse(x-5,y-7,r*.65,r*.35).fill({color:0xffffff,alpha:.18})}
+   const count=8+Math.round((world.detail||3)*2);for(let i=0;i<count;i++){let x=(seededRand(i+cloud.seed)-.5)*135,y=(seededRand(i+cloud.seed*2)-.5)*42,r=18+seededRand(i+8)*24;shadow.ellipse(x+5,y+7,r*1.1,r*.82).fill({color:0x40596e,alpha:.22});body.ellipse(x,y,r*1.12,r*.84).fill({color:0xb7c9d3,alpha:.78});glow.ellipse(x-5,y-7,r*.65,r*.35).fill({color:0xffffff,alpha:(world.vol||75)/100*.22})}
   }
   root.addChild(shadow,body,glow);root.scale.set(scale);root.alpha=def.opacity;root.filters=cloud.type==='fog'?[new PIXI.BlurFilter({strength:8,quality:2})]:null;
-  layers.clouds.addChild(root);cloudNodes.set(cloud.id,{root,shadow,body,glow,type:cloud.type});
+  groundShadow.ellipse(0,0,76*scale,10*scale).fill({color:0x263d4c,alpha:.28});layers.shadows.addChild(groundShadow);
+  layers.clouds.addChild(root);cloudNodes.set(cloud.id,{root,shadow,body,glow,groundShadow,type:cloud.type});
  }
  function syncClouds(){
   const ids=new Set(world.clouds.map(x=>x.id));
-  for(const [id,node] of cloudNodes){if(!ids.has(id)){node.root.destroy({children:true});cloudNodes.delete(id)}}
-  for(const cloud of world.clouds){let node=cloudNodes.get(cloud.id);if(!node){addCloudNode(cloud);node=cloudNodes.get(cloud.id)}node.root.x=cloud.x;node.root.y=cloud.y;node.root.zIndex=cloud.y;node.root.alpha=(CLOUDS[cloud.type]||CLOUDS.cumulus).opacity*(.55+cloud.moisture*.45);node.root.rotation=cloud.type==='cirrus'?.035:0;}
+  for(const [id,node] of cloudNodes){if(!ids.has(id)){node.root.destroy({children:true});node.groundShadow.destroy();cloudNodes.delete(id)}}
+  for(const cloud of world.clouds){let node=cloudNodes.get(cloud.id);if(!node){addCloudNode(cloud);node=cloudNodes.get(cloud.id)}node.root.x=cloud.x;node.root.y=cloud.y;node.root.zIndex=cloud.y;node.root.alpha=(CLOUDS[cloud.type]||CLOUDS.cumulus).opacity*(.55+cloud.moisture*.45);node.root.rotation=cloud.type==='cirrus'?.035:0;node.groundShadow.x=cloud.x+24;node.groundShadow.y=terrainY(clamp(cloud.x,0,W),W,H,world.map)+2;node.groundShadow.alpha=world.cloudShadows===false?0:(world.shadows||65)/100*.58;node.glow.alpha=world.cloudGlow===false?0:1;}
  }
  function drawSnowAndParticles(){
   precip.clear();const factor=world.quality==='low'?.35:world.quality==='high'?1:.68;const rainMax=Math.floor(900*factor),flakeMax=Math.floor(900*factor),hailMax=Math.floor(200*factor);
-  for(let i=0;i<Math.min(rainMax,world.drops.length);i++){let p=world.drops[i];precip.moveTo(p.x,p.y).lineTo(p.x-p.vx*2,p.y-9).stroke({color:0xc2ecff,alpha:.48,width:1.15})}
+  for(let i=0;i<Math.min(rainMax,world.drops.length);i++){let p=world.drops[i];precip.moveTo(p.x,p.y).lineTo(p.x-p.vx*2,p.y-9).stroke({color:0xc2ecff,alpha:.48*(world.precipFX||80)/100,width:1.15})}
   for(let i=0;i<Math.min(flakeMax,world.flakes.length);i++){let p=world.flakes[i];precip.circle(p.x,p.y,p.size).fill({color:0xf4fbff,alpha:.91})}
   for(let i=0;i<Math.min(hailMax,world.hail.length);i++){let p=world.hail[i];precip.circle(p.x,p.y,p.size+1).fill({color:0xcaf0ff,alpha:.9});precip.circle(p.x-1,p.y-1,Math.max(1,p.size*.35)).fill({color:0xffffff,alpha:.75})}
   for(let p of world.debris){precip.circle(p.x,p.y,p.size).fill({color:0xf0f7fb,alpha:.86})}
@@ -120,14 +121,14 @@ export async function createScene(host,world,onTap){
  }
  function drawLighting(time){
   sunGlow.clear();sun.clear();const day=Math.max(0,Math.sin((time-6)/12*Math.PI));const sx=W*(.76-.12*Math.cos(time/24*Math.PI*2)),sy=H*(.16+.2*(1-day));const rr=Math.min(W,H)*.27;
-  sunGlow.circle(sx,sy,rr).fill({color:0xffe6a1,alpha:.055+day*.07});sunGlow.circle(sx,sy,rr*.55).fill({color:0xfff0c4,alpha:.045});
+  sunGlow.circle(sx,sy,rr).fill({color:0xffe6a1,alpha:.025+day*(world.bloom||45)/100*.09});sunGlow.circle(sx,sy,rr*.55).fill({color:0xfff0c4,alpha:(world.bloom||45)/100*.07});if(world.sunRays!==false&&day>.12){for(let i=-5;i<=5;i++){sunGlow.moveTo(sx,sy).lineTo(sx+i*W*.12,H*.9).lineTo(sx+(i+.22)*W*.12,H*.9).closePath().fill({color:0xfff0cf,alpha:day*(world.bloom||45)/100*.012})}}
   sun.circle(sx,sy,Math.max(6,Math.min(W,H)*.025)).fill({color:day>.1?0xffefc6:0xd9e8ff,alpha:.96});
   if(day<.08){for(let i=0;i<36;i++){let x=seededRand(i+14)*W,y=seededRand(i+72)*H*.6;sunGlow.circle(x,y,1+seededRand(i+99)*1.3).fill({color:0xffffff,alpha:.35+seededRand(i+33)*.45})}}
   if(skyFilter){const u=skyFilter.resources.skyUniforms.uniforms;u.uTime=time*60;u.uHaze=world.humidity/220;u.uStorm=world.pressure<990?Math.min(.8,(990-world.pressure)/60):0;u.uSunset=world.shader==='sunset'?0.85:clamp(1-Math.abs(time-18)/3,0,1)*.7;u.uAurora=world.shader==='aurora'?1:0;u.uThermal=world.shader==='thermal'?1:0;u.uNoir=world.shader==='noir'?1:0;if(world.shader==='storm')u.uStorm=Math.max(u.uStorm,.7);}
   if(waterFilter){const u=waterFilter.resources.waterUniforms.uniforms;u.uTime=time*45;u.uWaveAmp=.001+world.wind*.000018;u.uWaveFreq=24+world.wind*.12;}
  }
  function render(worldState){
-  if(worldState.map!==currentMap){currentMap=worldState.map;rebuildMap();cloudNodes.forEach(n=>n.root.destroy({children:true}));cloudNodes.clear()}
+  if(worldState.map!==currentMap){currentMap=worldState.map;rebuildMap();cloudNodes.forEach(n=>{n.root.destroy({children:true});n.groundShadow.destroy()});cloudNodes.clear()}
   if(world.quality!==lastQuality){lastQuality=world.quality;app.ticker.maxFPS=lastQuality==='low'?30:60;fogBlur.strength=lastQuality==='low'?5:lastQuality==='high'?16:10;}syncClouds();drawSnowAndParticles();drawLighting(worldState.clock);
   if(frame++%8===0)drawSnow();if(frame%20===0&&world.map==='lake'){waterGraphics.clear();let ly=H*(.82-world.lakeLevel*.08);waterGraphics.ellipse(W*.52,ly,W*.22,H*.035).fill({color:0x176b89,alpha:.95});waterGraphics.ellipse(W*.52,ly-2,W*.18,H*.015).fill({color:0x7ad4df,alpha:.22})}
   if(frame%180===0){const fps=app.ticker.FPS;const el=document.querySelector('#fpsReadout');if(el)el.textContent=Math.round(fps)+' FPS'}
