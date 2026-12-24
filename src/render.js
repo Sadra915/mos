@@ -43,7 +43,7 @@ export async function createScene(host,world,onTap){
  const sunGlow=new PIXI.Graphics();layers.rays.addChild(sunGlow);
  const sun=new PIXI.Graphics();layers.rays.addChild(sun);
  const precip=new PIXI.Graphics();layers.precip.addChild(precip);
- const vapor=new PIXI.Graphics();layers.vapor.addChild(vapor);
+ const vapor=new PIXI.Graphics();layers.vapor.addChild(vapor);const fogGraphic=new PIXI.Graphics();layers.fog.addChild(fogGraphic);
  const fx=new PIXI.Graphics();layers.fx.addChild(fx);
  let filterPreset='cinematic';
  function resize(){
@@ -113,8 +113,8 @@ export async function createScene(host,world,onTap){
   for(let i=0;i<Math.min(hailMax,world.hail.length);i++){let p=world.hail[i];precip.circle(p.x,p.y,p.size+1).fill({color:0xcaf0ff,alpha:.9});precip.circle(p.x-1,p.y-1,Math.max(1,p.size*.35)).fill({color:0xffffff,alpha:.75})}
   for(let p of world.debris){precip.circle(p.x,p.y,p.size).fill({color:0xf0f7fb,alpha:.86})}
   vapor.clear();if(world.vaporFX!==false)for(let p of world.vapor){vapor.circle(p.x,p.y,p.size).fill({color:0xe4f8fb,alpha:.18})}
+  fogGraphic.clear();for(let p of world.fog){fogGraphic.ellipse(p.x,p.y,110*p.scale,20*p.scale).fill({color:0xd9e9ee,alpha:p.alpha})}
   fx.clear();
-  for(let p of world.fog){fx.ellipse(p.x,p.y,110*p.scale,20*p.scale).fill({color:0xd9e9ee,alpha:p.alpha})}
   for(let p of world.lightnings){fx.moveTo(p.x,p.y);let x=p.x,y=p.y;for(let i=0;i<6;i++){x+=(seededRand(i+p.x)-.5)*34;y+=16+seededRand(i+10)*19;fx.lineTo(x,y)}fx.stroke({color:0xffffff,alpha:.9,width:2.4})}
   for(let p of world.volcanicAsh){fx.circle(p.x,p.y,2).fill({color:0x53575a,alpha:.48})}
  }
