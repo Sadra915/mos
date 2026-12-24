@@ -15,13 +15,13 @@ export async function createCanvasScene(host,world,onTap){
  if(old)old.replaceWith(canvas);else host.appendChild(canvas);
  const ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});
  if(!ctx)throw new Error('Canvas 2D is not available in this browser');
- let width=1,height=1,dpr=1,raf=0,last=0,disposed=false,resizeObserver=null,cameraX=0,worldWidth=Math.max(world.width,(host.clientWidth||900)*2.4);
+ let width=1,height=1,dpr=1,raf=0,last=0,disposed=false,resizeObserver=null,cameraX=0,worldWidth=Math.max(world.width,(host.clientWidth||900)*3);
  const tickerCallbacks=[];
  function resize(){
   const rect=host.getBoundingClientRect();
   width=Math.max(1,rect.width||host.clientWidth||900);
   height=Math.max(1,rect.height||host.clientHeight||500);
-  worldWidth=Math.max(worldWidth,width*2.4);
+  worldWidth=Math.max(worldWidth,width*3);
   world.width=worldWidth;
   world.height=height;
   dpr=Math.min(window.devicePixelRatio||1,1.5);
@@ -69,11 +69,11 @@ export async function createCanvasScene(host,world,onTap){
    ctx.beginPath();ctx.moveTo(worldWidth*.06,height*.93);ctx.bezierCurveTo(worldWidth*.3,height*.82,worldWidth*.55,height*.98,worldWidth*.8,height*.86);ctx.strokeStyle='#318eaa';ctx.lineWidth=10;ctx.stroke();
   }
   const surface=world.hydrology?.surface||[];
-  surface.forEach((depth,i)=>{if(depth<.012)return;const x=i/surface.length*width,y=terrainY(x,worldWidth,height,world.map);ctx.beginPath();ctx.ellipse(x,y-1,worldWidth/surface.length*.58,Math.min(8,2+depth*7),0,0,Math.PI*2);ctx.fillStyle='rgba(69,185,209,'+Math.min(.62,.12+depth*.55)+')';ctx.fill()});
+  surface.forEach((depth,i)=>{if(depth<.012)return;const x=i/surface.length*worldWidth,y=terrainY(x,worldWidth,height,world.map);ctx.beginPath();ctx.ellipse(x,y-1,worldWidth/surface.length*.58,Math.min(8,2+depth*7),0,0,Math.PI*2);ctx.fillStyle='rgba(69,185,209,'+Math.min(.62,.12+depth*.55)+')';ctx.fill()});
  }
  function drawTerrain(){
   const map=MAPS[world.map]||MAPS.alpine;
-  pathTerrain();ctx.fillStyle=map.type==='desert'?'#b58a5d':map.type==='arctic'?'#829eaa':map.type==='volcanic'?'#43565a':'#425f55';ctx.fill();
+  pathTerrain();ctx.fillStyle=['desert','canyon','badlands'].includes(map.type)?'#b58a5d':['arctic','glacier','fjord'].includes(map.type)?'#829eaa':map.type==='volcanic'?'#43565a':map.type==='wetland'?'#536e59':map.type==='savanna'||map.type==='steppe'?'#8b8b59':'#425f55';ctx.fill();
   if(map.type==='volcanic'){
    ctx.beginPath();ctx.moveTo(width*.37,height*.67);ctx.lineTo(width*.55,height*.4);ctx.lineTo(width*.72,height*.67);ctx.closePath();ctx.fillStyle='#52636a';ctx.fill();
   }
