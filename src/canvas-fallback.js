@@ -24,6 +24,7 @@ export async function createCanvasScene(host,world,onTap){
   worldWidth=Math.max(worldWidth,width*3);
   world.width=worldWidth;
   world.height=height;
+  cameraX=clamp(cameraX,0,Math.max(0,worldWidth-width));
   dpr=Math.min(window.devicePixelRatio||1,1.5);
   canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
