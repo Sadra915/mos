@@ -28,10 +28,10 @@ function stepWorld(world,dt){
  if(water&&world.temperature>-5){const evap=(world.temperature+8)*.0004*s*(map.water==='ocean'?1.7:1);world.evaporation=C(world.evaporation+evap,0,100);world.humidity=C(world.humidity+evap*.45,0,100);if(Math.random()<.012*s&&world.vapor.length<180)vapor(world,R(0,w),waterSurface(world,0,w,h)-12,2);}
  else if(world.temperature>6&&Math.random()<.004*s&&world.vapor.length<160)vapor(world,R(0,w),h*.7,1);
  if(world.convection&&world.humidity>55&&world.clouds.length<30){
-  const lift=(Math.max(0,world.temperature+4)*.0008+world.humidity*.000012)*(world.orographic?1.5:1);
+  const lift=(Math.max(0,world.temperature+4)*.00008+world.humidity*.000004)*(world.orographic?1.5:1);
   if(Math.random()<lift*s){const x=R(w*.08,w*.94),y=terrainY(x,w,h,world.map)-R(100,230);emitCloud(world,x,y,'auto');}
  }
- // Pressure-driven storm initiation\n if(world.pressure<990&&world.humidity>82&&world.temperature>8&&world.clouds.filter(q=>q.type==='cumulonimbus').length<3&&Math.random()<.0012*s){emitCloud(world,R(w*.18,w*.82),R(h*.12,h*.3),'cumulonimbus');addEvent(world,'هسته همرفتی طوفان در کم‌فشار شکل گرفت');}\n // Cloud microphysics, movement and orographic lift
+ // Pressure-driven storm initiation\n if(world.pressure<990&&world.humidity>82&&world.temperature>8&&world.clouds.filter(q=>q.type==='cumulonimbus').length<3&&Math.random()<.00015*s){emitCloud(world,R(w*.18,w*.82),R(h*.12,h*.3),'cumulonimbus');addEvent(world,'هسته همرفتی طوفان در کم‌فشار شکل گرفت');}\n // Cloud microphysics, movement and orographic lift
  for(let i=world.clouds.length-1;i>=0;i--){
   const q=world.clouds[i];q.age+=s;q.x+=Math.cos(world.windDirection)*(.1+world.wind*.012)*s+q.vx*s;q.y+=Math.sin(world.windDirection)*world.wind*.001*s+Math.sin(q.age*.015+q.seed)*.04*s;
   if(q.x>w+180)q.x=-150;if(q.x< -180)q.x=w+150;
@@ -63,7 +63,7 @@ function stepWorld(world,dt){
  for(let i=0;i<world.snowpack.length;i++){const melt=Math.max(0,world.temperature)*.000035*s;world.snowpack[i]=C(world.snowpack[i]-melt,0,100);}
  if(world.temperature>0)world.runoff=C(world.runoff+world.temperature*.00002*s,0,100);
  // Avalanche threshold on steep, overloaded slopes
- if(world.autoAvalanche&&world.map!=='desert'&&Math.random()<.001*s){const i=Math.floor(R(20,world.snowpack.length-20)),x=i/w*world.width,load=world.snowpack[i],slope=slopeAt(world,x);if(load>30&&slope>.8){triggerAvalanche(world,x);}}
+ if(world.autoAvalanche&&world.map!=='desert'&&Math.random()<.00006*s){const i=Math.floor(R(20,world.snowpack.length-20)),x=i/w*world.width,load=world.snowpack[i],slope=slopeAt(world,x);if(load>30&&slope>.8){triggerAvalanche(world,x);}}
  // Fog near saturated ground; convection dissipates fog in sun
  if(world.humidity>90&&world.temperature<8&&Math.random()<.01*s&&world.fog.length<24){world.fog.push({x:R(0,w),y:R(h*.68,h*.82),scale:R(.6,1.5),vx:world.wind*.002,alpha:R(.08,.2),life:R(10,30)});}
  for(const key of ['vapor','fog','lightnings','debris']){const a=world[key];for(let i=a.length-1;i>=0;i--){const p=a[i];p.x+=(p.vx||0)*s;p.y+=(p.vy||0)*s;p.life-=key==='lightnings'?.0015*s:.002*s;if(p.life<=0||p.y>h+40)a.splice(i,1);}}
