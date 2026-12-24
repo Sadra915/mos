@@ -12,10 +12,26 @@ const scene=await createScene(host,world,(x,y)=>{emitCloud(world,x,y,world.cloud
 world.vaporFX=true;
 let recording=false,recordFrames=[],lastRecordAt=0,playback=null,playFrame=0;
 const saveKey='atmos2d_saves_v2';
-function snapshot(){return JSON.parse(JSON.stringify({clock:world.clock,temperature:world.temperature,humidity:world.humidity,pressure:world.pressure,wind:world.wind,windDirection:world.windDirection,precipitation:world.precipitation,map:world.map,clouds:world.clouds,drops:world.drops,flakes:world.flakes,hail:world.hail,vapor:world.vapor,fog:world.fog,debris:world.debris,lightnings:world.lightnings,snowpack:world.snowpack,lakeLevel:world.lakeLevel,runoff:world.runoff,evaporation:world.evaporation,stormEnergy:world.stormEnergy,temperatureProfile:world.temperatureProfile,hydrology:world.hydrology,season:world.season}));}
+function snapshot(){return JSON.parse(JSON.stringify({clock:world.clock,temperature:world.temperature,humidity:world.humidity,pressure:world.pressure,wind:world.wind,windDirection:world.windDirection,precipitation:world.precipitation,map:world.map,clouds:world.clouds,drops:world.drops,flakes:world.flakes,hail:world.hail,vapor:world.vapor,fog:world.fog,debris:world.debris,lightnings:world.lightnings,snowpack:world.snowpack,lakeLevel:world.lakeLevel,runoff:world.runoff,evaporation:world.evaporation,stormEnergy:world.stormEnergy,temperatureProfile:world.temperatureProfile,hydrology:world.hydrology,atmosphere:world.atmosphere,season:world.season}));}
 function restore(frame){Object.assign(world,JSON.parse(JSON.stringify(frame)));for(const [id,key,suffix] of [['temperature','temperature','°C'],['humidity','humidity','٪'],['pressure','pressure',' hPa'],['wind','wind',' km/h']]){$('#'+id).value=world[key];updateValue('#'+id+'Value',world[key],suffix)}$('#mapPreset').value=world.map;$('#sceneName').textContent=MAPS[world.map]?.name||'نقشه سفارشی';
  const events=world.events.slice(0,3);$('#eventItems').innerHTML=events.length?events.map(e=>'<span class="event-line">'+e.text+'</span>').join(''):'در انتظار تغییرات آب‌وهوا…';}
 function renderSaved(){let list=[];try{list=JSON.parse(localStorage.getItem(saveKey)||'[]')}catch{};$('#savedList').innerHTML=list.length?list.map((x,i)=>'<div class="saved-item"><span>'+x.name+' · '+new Date(x.date).toLocaleDateString('fa-IR')+'</span><button data-load="'+i+'">بارگذاری</button></div>').join(''):'<div class="empty-saves">هنوز آزمایشی ذخیره نشده است.</div>';$$('[data-load]').forEach(b=>b.onclick=()=>{restore(list[+b.dataset.load].state);toast('آزمایش بارگذاری شد')});}
+
+let soundingTick=0;
+function syncSounding(){
+ const a=world.atmosphere;
+ if(!a?.levels?.length)return;
+ const d=a.diagnostics;
+ updateValue('#soundingDewPoint',d.dewPoint,' °C');
+ updateValue('#soundingLcl',d.lcl,' m');
+ updateValue('#soundingFreezing',d.freezingLevel,' m');
+ updateValue('#soundingCape',d.cape,' J/kg');
+ updateValue('#soundingCin',d.cin,' J/kg');
+ updateValue('#soundingShear',d.shear06,' km/h');
+ const rows=a.levels.slice().reverse().map(level=>'<div class="sounding-row"><b>'+fa(level.altitude/1000)+' km</b><span>'+fa(level.temperature)+'°C</span><span>'+fa(level.humidity)+'٪</span><span>'+fa(level.pressure)+' hPa</span><span>'+fa(level.wind)+' km/h</span></div>').join('');
+ const target=$('#soundingRows');if(target)target.innerHTML=rows;
+}
+
 function syncHud(){
  $('#weatherLabel').textContent=readWeather(world);
  updateValue('#tempReadout',world.temperature,'°');updateValue('#humidityReadout',world.humidity,'٪');updateValue('#windReadout',world.wind,' km/h');
@@ -81,7 +97,7 @@ scene.app.ticker.add(ticker=>{
  if(playback){const f=playback[playFrame++];if(f){restore(f);$('#timeline').value=playFrame-1}else{playback=null;world.paused=false;$('#timeline').value=0}}
  else stepWorld(world,dt);
  if(recording&&performance.now()-lastRecordAt>500){recordFrames.push(snapshot());lastRecordAt=performance.now();if(recordFrames.length>300)recordFrames.shift()}
- scene.render(world);syncHud();
+ scene.render(world);syncHud();if(++soundingTick%30===0)syncSounding();
 });
 window.addEventListener('beforeunload',()=>scene.dispose());
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
