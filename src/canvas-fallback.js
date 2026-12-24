@@ -1,4 +1,4 @@
-import {MAPS,terrainY} from './maps.js';
+import {MAPS,terrainY,mapSeedClouds} from './maps.js';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const color=(n)=>'#'+Math.max(0,Math.min(0xffffff,n|0)).toString(16).padStart(6,'0');
@@ -15,21 +15,23 @@ export async function createCanvasScene(host,world,onTap){
  if(old)old.replaceWith(canvas);else host.appendChild(canvas);
  const ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});
  if(!ctx)throw new Error('Canvas 2D is not available in this browser');
- let width=1,height=1,dpr=1,raf=0,last=0,disposed=false,resizeObserver=null;
+ let width=1,height=1,dpr=1,raf=0,last=0,disposed=false,resizeObserver=null,cameraX=0,worldWidth=Math.max(world.width,(host.clientWidth||900)*2.4);
  const tickerCallbacks=[];
  function resize(){
   const rect=host.getBoundingClientRect();
   width=Math.max(1,rect.width||host.clientWidth||900);
   height=Math.max(1,rect.height||host.clientHeight||500);
+  worldWidth=Math.max(worldWidth,width*2.4);
+  world.width=worldWidth;
+  world.height=height;
   dpr=Math.min(window.devicePixelRatio||1,1.5);
   canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  world.width=width;world.height=height;
  }
  function pathTerrain(){
   ctx.beginPath();ctx.moveTo(0,height);
-  for(let x=0;x<=width;x+=4)ctx.lineTo(x,terrainY(x,width,height,world.map));
-  ctx.lineTo(width,height);ctx.closePath();
+  for(let x=0;x<=worldWidth;x+=4)ctx.lineTo(x,terrainY(x,worldWidth,height,world.map));
+  ctx.lineTo(worldWidth,height);ctx.closePath();
  }
  function drawSky(){
   const g=ctx.createLinearGradient(0,0,0,height);
@@ -58,16 +60,16 @@ export async function createCanvasScene(host,world,onTap){
  function drawWater(){
   const map=MAPS[world.map]||MAPS.alpine;
   if(map.water==='ocean'||map.water==='seaice'){
-   const y=height*.84;ctx.fillStyle=map.water==='seaice'?'#a9d0d9':'#216d91';ctx.fillRect(0,y,width,height-y);
-   for(let i=0;i<16;i++){const yy=y+10+i*7;ctx.beginPath();ctx.moveTo(0,yy);ctx.quadraticCurveTo(width*.4,yy-5,width,yy+2);ctx.strokeStyle='rgba(168,229,238,.18)';ctx.lineWidth=1.5;ctx.stroke()}
+   const y=height*.84;ctx.fillStyle=map.water==='seaice'?'#a9d0d9':'#216d91';ctx.fillRect(0,y,worldWidth,height-y);
+   for(let i=0;i<16;i++){const yy=y+10+i*7;ctx.beginPath();ctx.moveTo(0,yy);ctx.quadraticCurveTo(worldWidth*.4,yy-5,worldWidth,yy+2);ctx.strokeStyle='rgba(168,229,238,.18)';ctx.lineWidth=1.5;ctx.stroke()}
   }else if(map.water==='lake'){
-   const y=height*(.82-(world.lakeLevel||.35)*.08);ctx.beginPath();ctx.ellipse(width*.52,y,width*.22,height*.035,0,0,Math.PI*2);ctx.fillStyle='#176b89';ctx.fill();
-   ctx.beginPath();ctx.ellipse(width*.52,y-2,width*.18,height*.015,0,0,Math.PI*2);ctx.fillStyle='rgba(122,212,223,.3)';ctx.fill();
+   const y=height*(.82-(world.lakeLevel||.35)*.08);ctx.beginPath();ctx.ellipse(worldWidth*.52,y,worldWidth*.22,height*.035,0,0,Math.PI*2);ctx.fillStyle='#176b89';ctx.fill();
+   ctx.beginPath();ctx.ellipse(worldWidth*.52,y-2,worldWidth*.18,height*.015,0,0,Math.PI*2);ctx.fillStyle='rgba(122,212,223,.3)';ctx.fill();
   }else if(map.water==='river'){
-   ctx.beginPath();ctx.moveTo(width*.06,height*.93);ctx.bezierCurveTo(width*.3,height*.82,width*.55,height*.98,width*.8,height*.86);ctx.strokeStyle='#318eaa';ctx.lineWidth=10;ctx.stroke();
+   ctx.beginPath();ctx.moveTo(worldWidth*.06,height*.93);ctx.bezierCurveTo(worldWidth*.3,height*.82,worldWidth*.55,height*.98,worldWidth*.8,height*.86);ctx.strokeStyle='#318eaa';ctx.lineWidth=10;ctx.stroke();
   }
   const surface=world.hydrology?.surface||[];
-  surface.forEach((depth,i)=>{if(depth<.012)return;const x=i/surface.length*width,y=terrainY(x,width,height,world.map);ctx.beginPath();ctx.ellipse(x,y-1,width/surface.length*.58,Math.min(8,2+depth*7),0,0,Math.PI*2);ctx.fillStyle='rgba(69,185,209,'+Math.min(.62,.12+depth*.55)+')';ctx.fill()});
+  surface.forEach((depth,i)=>{if(depth<.012)return;const x=i/surface.length*width,y=terrainY(x,worldWidth,height,world.map);ctx.beginPath();ctx.ellipse(x,y-1,worldWidth/surface.length*.58,Math.min(8,2+depth*7),0,0,Math.PI*2);ctx.fillStyle='rgba(69,185,209,'+Math.min(.62,.12+depth*.55)+')';ctx.fill()});
  }
  function drawTerrain(){
   const map=MAPS[world.map]||MAPS.alpine;
@@ -76,10 +78,10 @@ export async function createCanvasScene(host,world,onTap){
    ctx.beginPath();ctx.moveTo(width*.37,height*.67);ctx.lineTo(width*.55,height*.4);ctx.lineTo(width*.72,height*.67);ctx.closePath();ctx.fillStyle='#52636a';ctx.fill();
   }
   if(map.type==='forest'||map.type==='alpine'){
-   for(let i=0;i<Math.floor(width/26);i++){const x=i*26+10,y=terrainY(x,width,height,world.map);ctx.beginPath();ctx.moveTo(x,y-25);ctx.lineTo(x-12,y+3);ctx.lineTo(x+12,y+3);ctx.closePath();ctx.fillStyle='#173f3b';ctx.fill()}
+   for(let i=0;i<Math.floor(worldWidth/26);i++){const x=i*26+10,y=terrainY(x,worldWidth,height,world.map);ctx.beginPath();ctx.moveTo(x,y-25);ctx.lineTo(x-12,y+3);ctx.lineTo(x+12,y+3);ctx.closePath();ctx.fillStyle='#173f3b';ctx.fill()}
   }
   if(world.snowpack?.length){
-   ctx.beginPath();for(let i=0;i<world.snowpack.length;i++){const x=i/(world.snowpack.length-1)*width,y=terrainY(x,width,height,world.map)-(world.snowpack[i]||0)*.45;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+   ctx.beginPath();for(let i=0;i<world.snowpack.length;i++){const x=i/(world.snowpack.length-1)*worldWidth,y=terrainY(x,width,height,world.map)-(world.snowpack[i]||0)*.45;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
    for(let i=world.snowpack.length-1;i>=0;i--){const x=i/(world.snowpack.length-1)*width;ctx.lineTo(x,terrainY(x,width,height,world.map)+2)}
    ctx.closePath();ctx.fillStyle='rgba(234,246,255,.92)';ctx.fill();
   }
@@ -117,8 +119,8 @@ export async function createCanvasScene(host,world,onTap){
   for(const front of world.weatherSystems?.fronts||[]){const x=clamp(front.x,0,width);ctx.strokeStyle=front.type==='cold'?'rgba(75,177,255,.82)':front.type==='warm'?'rgba(255,154,103,.82)':front.type==='occluded'?'rgba(182,154,255,.82)':'rgba(195,140,255,.82)';ctx.lineWidth=2+front.strength*1.5;ctx.beginPath();ctx.moveTo(x,8);ctx.lineTo(x,height*.76);ctx.stroke();for(let y=34;y<height*.7;y+=34){ctx.beginPath();if(front.type==='cold'){ctx.moveTo(x-7,y+6);ctx.lineTo(x,y);ctx.lineTo(x+7,y+6)}else{ctx.arc(x,y,5,0,Math.PI*2)}ctx.stroke()}}
  }
  function render(){
-  ctx.clearRect(0,0,width,height);drawSky();drawWater();drawTerrain();drawClouds();drawParticles();drawFronts();
-  if(world.wind>16){ctx.strokeStyle='rgba(230,247,252,.23)';ctx.lineWidth=1;for(let i=0;i<18;i++){const x=(i*83+world.simSeconds*world.wind*.18)%width,y=(i*47)%Math.max(1,height*.7);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+18+world.wind*.25,y+Math.sin(world.windDirection)*5);ctx.stroke()}}
+  ctx.clearRect(0,0,width,height);drawSky();ctx.save();ctx.translate(-cameraX,0);drawWater();drawTerrain();drawClouds();drawParticles();drawFronts();
+  if(world.wind>16){ctx.strokeStyle='rgba(230,247,252,.23)';ctx.lineWidth=1;for(let i=0;i<18;i++){const x=(i*83+world.simSeconds*world.wind*.18)%worldWidth,y=(i*47)%Math.max(1,height*.7);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+18+world.wind*.25,y+Math.sin(world.windDirection)*5);ctx.stroke()}}ctx.restore();
  }
  function loop(now){
   if(disposed)return;
@@ -128,8 +130,10 @@ export async function createCanvasScene(host,world,onTap){
  }
  const ticker={add(callback){tickerCallbacks.push(callback)},get deltaMS(){return last?16.67:16.67}};
  const app={ticker,renderer:{type:'Canvas2D fallback'},canvas};
- canvas.addEventListener('pointerdown',event=>{const rect=canvas.getBoundingClientRect();onTap?.((event.clientX-rect.left)/rect.width*width,(event.clientY-rect.top)/rect.height*height)});
+ canvas.addEventListener('pointerdown',event=>{const rect=canvas.getBoundingClientRect();onTap?.((event.clientX-rect.left)+cameraX,(event.clientY-rect.top)/rect.height*height)});
  if('ResizeObserver'in window){resizeObserver=new ResizeObserver(resize);resizeObserver.observe(host)}else window.addEventListener('resize',resize);
- resize();render();raf=requestAnimationFrame(loop);
- return {app,render,resize,dispose(){disposed=true;cancelAnimationFrame(raf);resizeObserver?.disconnect();window.removeEventListener('resize',resize);canvas.remove();},get rendererName(){return 'Canvas2D fallback'}};
+ resize();world.clouds=mapSeedClouds(world.map,worldWidth,height);render();raf=requestAnimationFrame(loop);
+ function panBy(delta){cameraX=clamp(cameraX+delta,0,Math.max(0,worldWidth-width));return cameraX}
+ function panTo(x){cameraX=clamp(x,0,Math.max(0,worldWidth-width));return cameraX}
+ return {app,render,resize,panBy,panTo,get cameraX(){return cameraX},get viewportWidth(){return width},dispose(){disposed=true;cancelAnimationFrame(raf);resizeObserver?.disconnect();window.removeEventListener('resize',resize);canvas.remove();},get rendererName(){return 'Canvas2D fallback'}};
 }
