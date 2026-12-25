@@ -26,6 +26,7 @@ jobs:
           node --experimental-default-type=module --check src/cloud-microphysics.js
           node --experimental-default-type=module --check src/render.js
           node --experimental-default-type=module --check src/visual-atmosphere.js
+          node --experimental-default-type=module --check src/visual-quality.js
           node --experimental-default-type=module --check src/canvas-fallback.js
           node --experimental-default-type=module --check src/weather-systems.js
           node --experimental-default-type=module --check src/synoptic.js
