@@ -141,7 +141,7 @@ async function createPixiScene(host,world,onTap){
 
  function addCloudNode(cloud){
   const root=new PIXI.Container();root.x=cloud.x;root.y=cloud.y;root.zIndex=cloud.y;
-  const texture=PIXI.Texture.from(createCloudCanvas(cloud.type||'cumulus',Math.round((cloud.seed||0)*1000)));
+  const texture=PIXI.Texture.from(createCloudCanvas(cloud.type||'cumulus',cloud.seed||0));
   const body=new PIXI.Sprite(texture);body.anchor.set(.5);body.width=360;body.height=190;
   const shadow=new PIXI.Graphics(),glow=new PIXI.Graphics(),groundShadow=new PIXI.Graphics();
   root.addChild(shadow,body,glow);root.scale.set(cloud.scale||1);
