@@ -2,6 +2,7 @@ let PIXI=null;
 try{PIXI=await import('https://cdn.jsdelivr.net/npm/pixi.js@8.24.0/dist/pixi.mjs');}
 catch(error){console.warn('PixiJS unavailable, using local Canvas2D renderer:',error);}
 import {MAPS,CLOUDS,terrainY,mapSeedClouds} from './maps.js';
+import {createTerrainCanvas,createCloudCanvas} from './visual-atmosphere.js';
 import {getCloudVisualProfile,getTerrainPalette} from './visual-quality.js';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -78,26 +79,9 @@ async function createPixiScene(host,world,onTap){
   else if(map.water==='river'){waterGraphics.moveTo(W*.06,H*.93).bezierCurveTo(W*.3,H*.82,W*.55,H*.98,W*.8,H*.86).stroke({color:0x318eaa,width:10,alpha:.8});waterGraphics.moveTo(W*.06,H*.93).bezierCurveTo(W*.3,H*.82,W*.55,H*.98,W*.8,H*.86).stroke({color:0xa4e4e6,width:2,alpha:.42})}
   layers.water.addChild(waterGraphics);layers.water.zIndex=map.water==='lake'?4.5:3;hydrologyGraphics=new PIXI.Graphics();layers.surfaceWater.addChild(hydrologyGraphics);
   // Terrain body
-  terrainGraphics=new PIXI.Graphics();terrainGraphics.moveTo(0,H);for(let x=0;x<=W;x+=4)terrainGraphics.lineTo(x,terrainY(x,W,H,world.map));terrainGraphics.lineTo(W,H);terrainGraphics.closePath().fill({color:['desert','canyon','badlands'].includes(map.type)?0xb58a5d:['arctic','glacier','fjord'].includes(map.type)?0x829eaa:map.type==='volcanic'?0x43565a:map.type==='wetland'?0x536e59:map.type==='savanna'||map.type==='steppe'?0x8b8b59:0x425f55});
-  if(map.type!=='desert'&&map.type!=='coast'){
-   terrainGraphics.moveTo(W*.7,H*.39).lineTo(W*.64,H*.55).lineTo(W*.7,H*.51).lineTo(W*.75,H*.58).closePath().fill({color:0xe3eff1});
-   terrainGraphics.moveTo(W*.7,H*.39).lineTo(W*.67,H*.49).lineTo(W*.7,H*.46).lineTo(W*.73,H*.53).closePath().fill({color:0xffffff,alpha:.7});
-  }
-  if(map.type==='desert'){for(let i=0;i<12;i++){let x=i*W/11;terrainGraphics.moveTo(x,H*.86).quadraticCurveTo(x+W*.04,H*.81,x+W*.08,H*.86).stroke({color:0xe1b77b,alpha:.34,width:3})}}
-  if(map.type==='forest'||map.type==='alpine'){for(let i=0;i<Math.floor(W/25);i++){let x=i*25+8,y=terrainY(x,W,H,world.map),r=10+seededRand(i+7)*14;terrainGraphics.moveTo(x,y-r).lineTo(x-r*.55,y+4).lineTo(x+r*.55,y+4).closePath().fill({color:0x173f3b});terrainGraphics.moveTo(x,y-r).lineTo(x-r*.16,y-r*.38).lineTo(x+r*.2,y-r*.42).closePath().fill({color:0xb8d6d0,alpha:.55})}}
-  layers.terrain.addChild(terrainGraphics);
-  const terrainTextureCanvas=document.createElement('canvas');terrainTextureCanvas.width=768;terrainTextureCanvas.height=384;
-  const tc=terrainTextureCanvas.getContext('2d'),image=tc.createImageData(768,384),palette=getTerrainPalette(map.type);
-  for(let py=0;py<384;py++)for(let px=0;px<768;px++){
-   const n1=seededRand(px*.71+py*1.37+map.seed),n2=seededRand(Math.floor(px/5)*13+Math.floor(py/4)*29+map.seed*3);
-   const ridgeNoise=Math.sin(py*.11+Math.sin(px*.018)*2)*.5+.5,grain=(n1-.5)*18+(n2-.5)*22+(ridgeNoise-.5)*8;
-   const k=(py*768+px)*4;image.data[k]=clamp(palette[0][0]+grain,0,255);image.data[k+1]=clamp(palette[0][1]+grain,0,255);image.data[k+2]=clamp(palette[0][2]+grain,0,255);image.data[k+3]=255;
-  }
-  tc.putImageData(image,0,0);
-  const terrainTexture=new PIXI.Sprite(PIXI.Texture.from(terrainTextureCanvas));terrainTexture.width=W;terrainTexture.height=H;terrainTexture.alpha=.34;terrainTexture.mask=terrainGraphics;layers.terrain.addChild(terrainTexture);
-  const strata=new PIXI.Graphics();
-  for(let i=0;i<Math.floor(W/18);i++){const x=i*18+seededRand(i+map.seed)*9,y=terrainY(x,W,H,world.map);strata.moveTo(x,y+5).quadraticCurveTo(x+7,y+12,x+14,y+7).stroke({color:palette[1],alpha:.12+seededRand(i+90)*.12,width:1+seededRand(i+30)*1.6});}
-  layers.terrain.addChild(strata);
+  const terrainCanvas=createTerrainCanvas({map:world.map,width:W,height:H,seed:map.seed||1});
+  const terrainSprite=new PIXI.Sprite(PIXI.Texture.from(terrainCanvas));
+  terrainSprite.width=W;terrainSprite.height=H;layers.terrain.addChild(terrainSprite);
   snowGraphics=new PIXI.Graphics();layers.snow.addChild(snowGraphics);
   if(world.groundSnow!==undefined)drawSnow();
   if(skyFilter){skySprite.filters=[skyFilter]}
@@ -156,17 +140,14 @@ async function createPixiScene(host,world,onTap){
  }
 
  function addCloudNode(cloud){
-  const root=new PIXI.Container();root.x=cloud.x;root.y=cloud.y;root.zIndex=cloud.y;root.alpha=1;
-  const def=CLOUDS[cloud.type]||CLOUDS.cumulus,profile=getCloudVisualProfile(cloud.type);
-  const shadow=new PIXI.Graphics(),body=new PIXI.Sprite(createCloudTexture(cloud.type)),glow=new PIXI.Graphics(),groundShadow=new PIXI.Graphics();
-  body.anchor.set(.5);body.width=profile.width;body.height=profile.height;
-  body.tint=cloud.type==='cumulonimbus'?0xd5e0e9:0xffffff;
-  glow.ellipse(-28,-28,profile.width*.24,profile.height*.12).fill({color:0xffffff,alpha:.12});
-  root.addChild(shadow,body,glow);root.scale.set(cloud.scale||def.scale);root.alpha=def.opacity;
-  if(cloud.type==='fog')root.filters=[new PIXI.BlurFilter({strength:10,quality:2})];
-  groundShadow.ellipse(0,0,profile.width*.34,profile.height*.055).fill({color:0x1a2e3e,alpha:.3});
-  groundShadow.filters=[new PIXI.BlurFilter({strength:9,quality:2})];layers.shadows.addChild(groundShadow);
-  layers.clouds.addChild(root);cloudNodes.set(cloud.id,{root,shadow,body,glow,groundShadow,type:cloud.type});
+  const root=new PIXI.Container();root.x=cloud.x;root.y=cloud.y;root.zIndex=cloud.y;
+  const texture=PIXI.Texture.from(createCloudCanvas(cloud.type||'cumulus',Math.round((cloud.seed||0)*1000)));
+  const body=new PIXI.Sprite(texture);body.anchor.set(.5);body.width=360;body.height=190;
+  const shadow=new PIXI.Graphics(),glow=new PIXI.Graphics(),groundShadow=new PIXI.Graphics();
+  root.addChild(shadow,body,glow);root.scale.set(cloud.scale||1);
+  root.alpha=(CLOUDS[cloud.type]||CLOUDS.cumulus).opacity;
+  layers.shadows.addChild(groundShadow);layers.clouds.addChild(root);
+  cloudNodes.set(cloud.id,{root,shadow,body,glow,groundShadow,type:cloud.type});
  }
  function syncClouds(){
   const ids=new Set(world.clouds.map(x=>x.id));
