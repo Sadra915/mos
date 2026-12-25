@@ -1,4 +1,5 @@
 import {MAPS,terrainY,mapSeedClouds} from './maps.js';
+import {createTerrainCanvas,createCloudCanvas} from './visual-atmosphere.js';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const color=(n)=>'#'+Math.max(0,Math.min(0xffffff,n|0)).toString(16).padStart(6,'0');
@@ -74,35 +75,23 @@ export async function createCanvasScene(host,world,onTap){
  }
  function drawTerrain(){
   const map=MAPS[world.map]||MAPS.alpine;
-  pathTerrain();ctx.fillStyle=['desert','canyon','badlands'].includes(map.type)?'#b58a5d':['arctic','glacier','fjord'].includes(map.type)?'#829eaa':map.type==='volcanic'?'#43565a':map.type==='wetland'?'#536e59':map.type==='savanna'||map.type==='steppe'?'#8b8b59':'#425f55';ctx.fill();
-  if(map.type==='volcanic'){
-   ctx.beginPath();ctx.moveTo(width*.37,height*.67);ctx.lineTo(width*.55,height*.4);ctx.lineTo(width*.72,height*.67);ctx.closePath();ctx.fillStyle='#52636a';ctx.fill();
-  }
-  if(map.type==='forest'||map.type==='alpine'){
-   for(let i=0;i<Math.floor(worldWidth/26);i++){const x=i*26+10,y=terrainY(x,worldWidth,height,world.map);ctx.beginPath();ctx.moveTo(x,y-25);ctx.lineTo(x-12,y+3);ctx.lineTo(x+12,y+3);ctx.closePath();ctx.fillStyle='#173f3b';ctx.fill()}
-  }
+  const texture=createTerrainCanvas({map:world.map,width:worldWidth,height:height,seed:map.seed||1});
+  ctx.drawImage(texture,0,0);
   if(world.snowpack?.length){
-   ctx.beginPath();for(let i=0;i<world.snowpack.length;i++){const x=i/(world.snowpack.length-1)*worldWidth,y=terrainY(x,width,height,world.map)-(world.snowpack[i]||0)*.45;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
-   for(let i=world.snowpack.length-1;i>=0;i--){const x=i/(world.snowpack.length-1)*width;ctx.lineTo(x,terrainY(x,width,height,world.map)+2)}
-   ctx.closePath();ctx.fillStyle='rgba(234,246,255,.92)';ctx.fill();
+   ctx.beginPath();
+   for(let i=0;i<world.snowpack.length;i++){const x=i/(world.snowpack.length-1)*worldWidth,y=terrainY(x,worldWidth,height,world.map)-(world.snowpack[i]||0)*.45;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+   for(let i=world.snowpack.length-1;i>=0;i--){const x=i/(world.snowpack.length-1)*worldWidth;ctx.lineTo(x,terrainY(x,worldWidth,height,world.map)+2)}
+   ctx.closePath();ctx.fillStyle='rgba(235,247,255,.94)';ctx.fill();
+   ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=1.5;ctx.stroke();
   }
  }
  function drawClouds(){
   for(const cloud of world.clouds||[]){
-   const scale=cloud.scale||1,storm=cloud.type==='cumulonimbus',cirrus=cloud.type==='cirrus',layer=['stratus','nimbostratus'].includes(cloud.type);
-   ctx.save();ctx.translate(cloud.x,cloud.y);ctx.scale(scale,scale);
-   const opacity=clamp((cloud.moisture||.5)*.24+(cloud.opticalDepth||.2)*.24+.38,.25,.95);
-   ctx.globalAlpha=opacity;
-   if(cirrus){ctx.strokeStyle='#f4fbff';ctx.lineWidth=4;for(let i=0;i<7;i++){ctx.beginPath();ctx.moveTo(-70+i*14,-8+i*2);ctx.quadraticCurveTo(0,-18+i*2,80+i*7,-20+i*2);ctx.stroke()}}
-   else if(layer){ctx.fillStyle=storm?'#8799a8':'#c3d1d9';ctx.beginPath();ctx.ellipse(0,4,110,24,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(-30,-4,65,21,0,0,Math.PI*2);ctx.ellipse(42,-3,74,20,0,0,Math.PI*2);ctx.fill()}
-   else{
-    const shade=storm?'#718596':(cloud.iceWater||0)>(cloud.water||0)*.8?'#dcebf5':'#eaf3f7';
-    ctx.fillStyle=shade;
-    const count=storm?9:7;
-    for(let i=0;i<count;i++){const x=(i-(count-1)/2)*17,y=storm?12-i*9:Math.sin(i*1.7)*6,r=storm?22+(i%3)*5:24+(i%3)*5;ctx.beginPath();ctx.ellipse(x,y,r*1.2,r,0,0,Math.PI*2);ctx.fill()}
-    if(storm){ctx.beginPath();ctx.ellipse(0,-55,35,13,0,0,Math.PI*2);ctx.fill()}
-   }
-   ctx.restore();
+   const texture=createCloudCanvas(cloud.type||'cumulus',cloud.seed||0);
+   const scale=cloud.scale||1;
+   ctx.save();ctx.globalAlpha=clamp(.56+(cloud.moisture||.5)*.24+(cloud.opticalDepth||.2)*.2,.35,1);
+   ctx.translate(cloud.x,cloud.y);ctx.rotate(cloud.type==='cirrus'?.025:Math.sin((world.simSeconds||0)*.0003+(cloud.seed||0))*.008);
+   ctx.scale(scale,scale);ctx.drawImage(texture,-180,-95);ctx.restore();
   }
  }
  function drawParticles(){
