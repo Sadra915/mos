@@ -78,32 +78,11 @@ export async function createCanvasScene(host,world,onTap){
   const texture=createTerrainCanvas({map:world.map,width:worldWidth,height:height,seed:map.seed||1});
   ctx.drawImage(texture,0,0);
   if(world.snowpack?.length){
-  pathTerrain();ctx.fillStyle=['desert','canyon','badlands'].includes(map.type)?'#b58a5d':['arctic','glacier','fjord'].includes(map.type)?'#829eaa':map.type==='volcanic'?'#43565a':map.type==='wetland'?'#536e59':map.type==='savanna'||map.type==='steppe'?'#8b8b59':'#425f55';ctx.fill();
-  if(map.type==='volcanic'){
-   ctx.beginPath();ctx.moveTo(width*.37,height*.67);ctx.lineTo(width*.55,height*.4);ctx.lineTo(width*.72,height*.67);ctx.closePath();ctx.fillStyle='#52636a';ctx.fill();
-  }
-  if(map.type==='forest'||map.type==='alpine'){
-   for(let i=0;i<Math.floor(worldWidth/26);i++){const x=i*26+10,y=terrainY(x,worldWidth,height,world.map);ctx.beginPath();ctx.moveTo(x,y-25);ctx.lineTo(x-12,y+3);ctx.lineTo(x+12,y+3);ctx.closePath();ctx.fillStyle='#173f3b';ctx.fill()}
-  }
-  if(world.snowpack?.length){
-   ctx.beginPath();for(let i=0;i<world.snowpack.length;i++){const x=i/(world.snowpack.length-1)*worldWidth,y=terrainY(x,width,height,world.map)-(world.snowpack[i]||0)*.45;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
-   for(let i=world.snowpack.length-1;i>=0;i--){const x=i/(world.snowpack.length-1)*width;ctx.lineTo(x,terrainY(x,width,height,world.map)+2)}
-   ctx.closePath();ctx.fillStyle='rgba(234,246,255,.92)';ctx.fill();
-  }
- }
- function drawTerrainDetails(){
-  const map=MAPS[world.map]||MAPS.alpine,palette=getTerrainPalette(map.type);
-  for(let x=0;x<worldWidth;x+=7){
-   const y=terrainY(x,worldWidth,height,world.map),n=Math.sin(x*.071+map.seed)*.5+.5;
-   ctx.strokeStyle='rgba('+palette[1]+','+(.08+n*.1)+')';ctx.lineWidth=1+(n*1.4);
-   ctx.beginPath();ctx.moveTo(x,y+8+n*8);ctx.quadraticCurveTo(x+4,y+11+n*8,x+8,y+7+n*8);ctx.stroke();
-  }
-  if(['forest','alpine','rainforest','tropical','savanna'].includes(map.type)){
-   for(let i=0;i<Math.floor(worldWidth/34);i++){
-    const x=i*34+12,y=terrainY(x,worldWidth,height,world.map),h=18+(Math.sin(i*7.7)+1)*13;
-    ctx.fillStyle='rgba(20,53,48,.65)';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-9,y-h*.55);ctx.lineTo(x-3,y-h*.52);ctx.lineTo(x-12,y-h);ctx.lineTo(x,y-h*1.12);ctx.lineTo(x+12,y-h);ctx.lineTo(x+3,y-h*.52);ctx.lineTo(x+10,y-h*.55);ctx.closePath();ctx.fill();
-    ctx.strokeStyle='rgba(190,220,203,.18)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-2,y-h*.7);ctx.lineTo(x,y-h*1.03);ctx.stroke();
-   }
+   ctx.beginPath();
+   for(let i=0;i<world.snowpack.length;i++){const x=i/(world.snowpack.length-1)*worldWidth,y=terrainY(x,worldWidth,height,world.map)-(world.snowpack[i]||0)*.45;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+   for(let i=world.snowpack.length-1;i>=0;i--){const x=i/(world.snowpack.length-1)*worldWidth;ctx.lineTo(x,terrainY(x,worldWidth,height,world.map)+2)}
+   ctx.closePath();ctx.fillStyle='rgba(235,247,255,.94)';ctx.fill();
+   ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=1.5;ctx.stroke();
   }
  }
  function drawClouds(){
@@ -134,7 +113,7 @@ export async function createCanvasScene(host,world,onTap){
   for(const front of world.weatherSystems?.fronts||[]){const x=clamp(front.x,0,width);ctx.strokeStyle=front.type==='cold'?'rgba(75,177,255,.82)':front.type==='warm'?'rgba(255,154,103,.82)':front.type==='occluded'?'rgba(182,154,255,.82)':'rgba(195,140,255,.82)';ctx.lineWidth=2+front.strength*1.5;ctx.beginPath();ctx.moveTo(x,8);ctx.lineTo(x,height*.76);ctx.stroke();for(let y=34;y<height*.7;y+=34){ctx.beginPath();if(front.type==='cold'){ctx.moveTo(x-7,y+6);ctx.lineTo(x,y);ctx.lineTo(x+7,y+6)}else{ctx.arc(x,y,5,0,Math.PI*2)}ctx.stroke()}}
  }
  function render(){
-  ctx.clearRect(0,0,width,height);drawSky();ctx.save();ctx.translate(-cameraX,0);drawWater();drawTerrain();drawTerrainDetails();drawClouds();drawParticles();drawFronts();drawSynoptic();
+  ctx.clearRect(0,0,width,height);drawSky();ctx.save();ctx.translate(-cameraX,0);drawWater();drawTerrain();drawClouds();drawParticles();drawFronts();drawSynoptic();
   if(world.wind>16){ctx.strokeStyle='rgba(230,247,252,.23)';ctx.lineWidth=1;for(let i=0;i<18;i++){const x=(i*83+world.simSeconds*world.wind*.18)%worldWidth,y=(i*47)%Math.max(1,height*.7);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+18+world.wind*.25,y+Math.sin(world.windDirection)*5);ctx.stroke()}}ctx.restore();
  }
  function loop(now){
