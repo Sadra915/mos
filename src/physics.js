@@ -80,8 +80,8 @@ export function stepWorld(world,dt){
  // Avalanche threshold on steep, overloaded slopes
  if(world.autoAvalanche&&world.map!=='desert'&&Math.random()<.00006*s){const i=Math.floor(R(20,world.snowpack.length-20)),x=i/w*world.width,load=world.snowpack[i],slope=slopeAt(world,x);if(load>30&&slope>.8){triggerAvalanche(world,x);}}
  // Fog near saturated ground; convection dissipates fog in sun
- if(world.humidity>90&&world.temperature<8&&Math.random()<.01*s&&world.fog.length<24){world.fog.push({x:R(0,w),y:R(h*.68,h*.82),scale:R(.6,1.5),vx:world.wind*.002,alpha:R(.08,.2),life:R(10,30)});}
- for(const key of ['vapor','fog','lightnings','debris']){const a=world[key];for(let i=a.length-1;i>=0;i--){const p=a[i];p.x+=(p.vx||0)*s;p.y+=(p.vy||0)*s;p.life-=key==='lightnings'?.0015*s:.002*s;if(p.life<=0||p.y>h+40)a.splice(i,1);}}
+ if(world.humidity>90&&world.temperature<8&&Math.random()<.01*s&&world.fog.length<24){const x=R(0,w),ground=terrainY(x,w,h,world.map),groundOffset=R(7,24);world.fog.push({x,y:ground-groundOffset,groundOffset,scale:R(.7,1.55),vx:world.wind*.002,alpha:R(.08,.2)*(world.humidity/100),life:R(10,30)});}
+ for(const key of ['vapor','fog','lightnings','debris']){const a=world[key];for(let i=a.length-1;i>=0;i--){const p=a[i];p.x+=(p.vx||0)*s;p.y+=(p.vy||0)*s;if(key==='fog')p.y=terrainY(C(p.x,0,w),w,h,world.map)-(p.groundOffset||16);p.life-=key==='lightnings'?.0015*s:.002*s;if(p.life<=0||p.y>h+40)a.splice(i,1);}}
  stepHydrology(world,s);
  updateAtmosphere(world,s);
  if(world.map==='volcanic'&&Math.random()<.001*s)world.volcanicAsh.push({x:R(0,w),y:-5,vy:R(.5,1.4),life:10});

@@ -1,6 +1,6 @@
 import {MAPS,terrainY,mapSeedClouds} from './maps.js';
 import {createTerrainCanvas,createCloudCanvas,getRainCurtainGeometry} from './visual-atmosphere.js';
-import {getAtmosphereLighting} from './visual-quality.js';
+import {getAtmosphereLighting,getLightningFlash} from './visual-quality.js';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const color=(n)=>'#'+Math.max(0,Math.min(0xffffff,n|0)).toString(16).padStart(6,'0');
@@ -65,7 +65,7 @@ export async function createCanvasScene(host,world,onTap){
   const map=MAPS[world.map]||MAPS.alpine;
   if(map.water==='ocean'||map.water==='seaice'){
    const y=height*.84;ctx.fillStyle=map.water==='seaice'?'#a9d0d9':'#216d91';ctx.fillRect(0,y,worldWidth,height-y);
-   for(let i=0;i<16;i++){const yy=y+10+i*7;ctx.beginPath();ctx.moveTo(0,yy);ctx.quadraticCurveTo(worldWidth*.4,yy-5,worldWidth,yy+2);ctx.strokeStyle='rgba(168,229,238,.18)';ctx.lineWidth=1.5;ctx.stroke()}
+   for(let i=0;i<16;i++){const yy=y+10+i*7,phase=(world.simSeconds||0)*(.55+(world.wind||0)*.018)+i*.72,amp=2+Math.min(7,(world.wind||0)*.055);ctx.beginPath();ctx.moveTo(0,yy+Math.sin(phase)*amp);ctx.quadraticCurveTo(worldWidth*.4,yy-5+Math.sin(phase+1.4)*amp,worldWidth,yy+2+Math.sin(phase+2.6)*amp);ctx.strokeStyle='rgba(168,229,238,'+(.12+Math.min(.12,(world.wind||0)*.001))+')';ctx.lineWidth=1.1+Math.min(1.2,(world.wind||0)*.012);ctx.stroke()}
     drawWaterReflections(y);
   }else if(map.water==='lake'){
    const y=height*(.82-(world.lakeLevel||.35)*.08);ctx.beginPath();ctx.ellipse(worldWidth*.52,y,worldWidth*.22,height*.035,0,0,Math.PI*2);ctx.fillStyle='#176b89';ctx.fill();
@@ -136,7 +136,7 @@ export async function createCanvasScene(host,world,onTap){
   for(let i=0;i<Math.min(900,snow.length);i++){const p=snow[i];ctx.beginPath();ctx.arc(p.x,p.y,p.size||2,0,Math.PI*2);ctx.fillStyle='rgba(245,251,255,.92)';ctx.fill()}
   for(let i=0;i<Math.min(200,hail.length);i++){const p=hail[i];ctx.beginPath();ctx.arc(p.x,p.y,(p.size||2)+1,0,Math.PI*2);ctx.fillStyle='#d9f3ff';ctx.fill()}
   for(const p of world.vapor||[]){ctx.beginPath();ctx.arc(p.x,p.y,p.size||3,0,Math.PI*2);ctx.fillStyle='rgba(228,248,251,.2)';ctx.fill()}
-  for(const p of world.fog||[]){ctx.beginPath();ctx.ellipse(p.x,p.y,110*(p.scale||1),20*(p.scale||1),0,0,Math.PI*2);ctx.fillStyle='rgba(220,236,242,'+(p.alpha||.12)+')';ctx.fill()}
+  for(const p of world.fog||[]){const drift=(world.simSeconds||0)*(.12+(world.wind||0)*.004);ctx.save();ctx.translate(p.x+Math.sin(drift+p.x*.01)*9,p.y);const rx=110*(p.scale||1),ry=18*(p.scale||1);const mist=ctx.createRadialGradient(0,0,ry*.12,0,0,rx);mist.addColorStop(0,'rgba(226,240,245,'+Math.min(.22,(p.alpha||.12)*1.25)+')');mist.addColorStop(.58,'rgba(215,232,239,'+(p.alpha||.12)+')');mist.addColorStop(1,'rgba(215,232,239,0)');ctx.fillStyle=mist;ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.restore()}
   for(const p of world.lightnings||[]){ctx.beginPath();ctx.moveTo(p.x,p.y);let x=p.x,y=p.y;for(let i=0;i<6;i++){x+=Math.sin(i*13+p.x)*16;y+=18;ctx.lineTo(x,y)}ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=2.5;ctx.stroke()}
   for(const p of world.debris||[]){ctx.beginPath();ctx.arc(p.x,p.y,p.size||2,0,Math.PI*2);ctx.fillStyle='#e7f2f5';ctx.fill()}
  }
@@ -150,6 +150,7 @@ export async function createCanvasScene(host,world,onTap){
  function render(){
   ctx.clearRect(0,0,width,height);drawSky();ctx.save();ctx.translate(-cameraX,0);drawWater();drawTerrain();drawCloudShadows();drawClouds();drawRainCurtains();drawParticles();drawFronts();drawSynoptic();
   if(world.wind>16){ctx.strokeStyle='rgba(230,247,252,.23)';ctx.lineWidth=1;for(let i=0;i<18;i++){const x=(i*83+world.simSeconds*world.wind*.18)%worldWidth,y=(i*47)%Math.max(1,height*.7);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+18+world.wind*.25,y+Math.sin(world.windDirection)*5);ctx.stroke()}}ctx.restore();
+  const flash=getLightningFlash(world);if(flash>.015){ctx.fillStyle='rgba(232,244,255,'+(flash*.34)+')';ctx.fillRect(0,0,width,height)}
  }
  function loop(now){
   if(disposed)return;

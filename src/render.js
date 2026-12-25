@@ -3,7 +3,7 @@ try{PIXI=await import('https://cdn.jsdelivr.net/npm/pixi.js@8.24.0/dist/pixi.mjs
 catch(error){console.warn('PixiJS unavailable, using local Canvas2D renderer:',error);}
 import {MAPS,CLOUDS,terrainY,mapSeedClouds} from './maps.js';
 import {createTerrainCanvas,createCloudCanvas,getRainCurtainGeometry} from './visual-atmosphere.js';
-import {getCloudVisualProfile,getTerrainPalette,getAtmosphereLighting} from './visual-quality.js';
+import {getCloudVisualProfile,getTerrainPalette,getAtmosphereLighting,getLightningFlash} from './visual-quality.js';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const colors={ice:0xe9f7ff,deep:0x193b50,cloud:0xeaf4f8};
@@ -152,8 +152,8 @@ async function createPixiScene(host,world,onTap){
  function syncClouds(){
   const ids=new Set(world.clouds.map(x=>x.id));
   for(const [id,node] of cloudNodes){if(!ids.has(id)){node.root.destroy({children:true});node.groundShadow.destroy();cloudNodes.delete(id)}}
-  const light=getAtmosphereLighting(world);
-   for(const cloud of world.clouds){let node=cloudNodes.get(cloud.id);if(!node){addCloudNode(cloud);node=cloudNodes.get(cloud.id)}const profile=getCloudVisualProfile(cloud,light);node.root.x=cloud.x;node.root.y=cloud.y;node.root.zIndex=cloud.y;node.root.alpha=(CLOUDS[cloud.type]||CLOUDS.cumulus).opacity*profile.alpha;node.root.scale.set((cloud.scale||1)*(1+clamp(cloud.updraft||0,0,2)*.035));node.body.tint=(cloud.iceWater||0)>(cloud.water||0)*.8?0xe4f1ff:profile.tint;node.root.rotation=cloud.type==='cirrus'?.035:0;node.groundShadow.clear();node.groundShadow.x=cloud.x+24;node.groundShadow.y=terrainY(clamp(cloud.x,0,W),W,H,world.map)+2;node.groundShadow.ellipse(0,0,Math.max(28,cloud.scale*82),Math.max(5,cloud.scale*13)).fill({color:0x263e4c,alpha:world.cloudShadows===false?0:(world.shadows||65)/100*.22});node.glow.alpha=world.cloudGlow===false?0:1;}
+  const light=getAtmosphereLighting(world),flash=getLightningFlash(world);
+   for(const cloud of world.clouds){let node=cloudNodes.get(cloud.id);if(!node){addCloudNode(cloud);node=cloudNodes.get(cloud.id)}const profile=getCloudVisualProfile(cloud,light);node.root.x=cloud.x;node.root.y=cloud.y;node.root.zIndex=cloud.y;node.root.alpha=Math.min(1,(CLOUDS[cloud.type]||CLOUDS.cumulus).opacity*profile.alpha+flash*.2);node.root.scale.set((cloud.scale||1)*(1+clamp(cloud.updraft||0,0,2)*.035));node.body.tint=(cloud.iceWater||0)>(cloud.water||0)*.8?0xe4f1ff:profile.tint;node.root.rotation=cloud.type==='cirrus'?.035:0;node.groundShadow.clear();node.groundShadow.x=cloud.x+24;node.groundShadow.y=terrainY(clamp(cloud.x,0,W),W,H,world.map)+2;node.groundShadow.ellipse(0,0,Math.max(28,cloud.scale*82),Math.max(5,cloud.scale*13)).fill({color:0x263e4c,alpha:world.cloudShadows===false?0:(world.shadows||65)/100*.22});node.glow.alpha=world.cloudGlow===false?0:1;}
  }
  function drawSnowAndParticles(){
   precip.clear();const factor=world.quality==='low'?.35:world.quality==='high'?1:.68;const rainMax=Math.floor(900*factor),flakeMax=Math.floor(900*factor),hailMax=Math.floor(200*factor);
@@ -170,6 +170,7 @@ async function createPixiScene(host,world,onTap){
   if(world.temperature>26&&world.map==='desert'){for(let i=0;i<12;i++){let x=seededRand(i+world.simSeconds*.1)*W,y=H*(.68+seededRand(i+15)*.15);fx.moveTo(x,y).quadraticCurveTo(x+14,y-5,x+27,y).stroke({color:0xf8d5a5,alpha:.11,width:2})}}
   for(let p of world.lightnings){fx.moveTo(p.x,p.y);let x=p.x,y=p.y;for(let i=0;i<6;i++){x+=(seededRand(i+p.x)-.5)*34;y+=16+seededRand(i+10)*19;fx.lineTo(x,y)}fx.stroke({color:0xffffff,alpha:.9,width:2.4})}
   for(let p of world.volcanicAsh){fx.circle(p.x,p.y,2).fill({color:0x53575a,alpha:.48})}
+  const flash=getLightningFlash(world);if(flash>.015)fx.rect(0,0,W,H).fill({color:0xeaf5ff,alpha:flash*.34});
  }
  function drawLighting(time){
   sunGlow.clear();sun.clear();const day=Math.max(0,Math.sin((time-6)/12*Math.PI));const sx=W*(.76-.12*Math.cos(time/24*Math.PI*2)),sy=H*(.16+.2*(1-day));const rr=Math.min(W,H)*.27;
