@@ -2,6 +2,7 @@ let PIXI=null;
 try{PIXI=await import('https://cdn.jsdelivr.net/npm/pixi.js@8.24.0/dist/pixi.mjs');}
 catch(error){console.warn('PixiJS unavailable, using local Canvas2D renderer:',error);}
 import {MAPS,CLOUDS,terrainY,mapSeedClouds} from './maps.js';
+import {getCloudVisualProfile,getTerrainPalette} from './visual-quality.js';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const colors={ice:0xe9f7ff,deep:0x193b50,cloud:0xeaf4f8};
@@ -62,6 +63,13 @@ async function createPixiScene(host,world,onTap){
   const map=MAPS[world.map]||MAPS.alpine;
   // Distant mountain silhouettes
   const back=new PIXI.Graphics();back.moveTo(0,H*.74);for(let x=0;x<=W;x+=8){let y;if(map.type==='volcanic')y=H*(.63-.23*Math.exp(-(((x/W-.55)*7)**2)));else if(map.type==='desert')y=H*(.69+.018*Math.sin(x*.012));else y=H*(.64-.12*Math.sin(x/W*Math.PI*2+.4)-.05*Math.sin(x*.025));back.lineTo(x,y)}back.lineTo(W,H);back.lineTo(0,H);back.closePath().fill({color:['desert','canyon','badlands'].includes(map.type)?0x97795d:['arctic','glacier','fjord'].includes(map.type)?0x8ca7b7:map.type==='wetland'?0x557c70:0x5c8293,alpha:.72});layers.mountains.addChild(back);
+  for(let band=0;band<3;band++){
+   const ridge=new PIXI.Graphics(),baseY=H*(.49+band*.075),amp=H*(.07-band*.012);
+   ridge.moveTo(0,H);
+   for(let x=0;x<=W;x+=6){const n=x/W;const peaks=Math.abs(Math.sin(n*(7+band*2)*Math.PI+map.seed*.03))*.72+Math.abs(Math.sin(n*(17+band*3)*Math.PI+map.seed))*.28;ridge.lineTo(x,baseY-peaks*amp);}
+   ridge.lineTo(W,H);ridge.closePath().fill({color:band===0?0x344e63:band===1?0x49677a:0x5c7c89,alpha:.34-band*.055});layers.mountains.addChild(ridge);
+   const edge=new PIXI.Graphics();for(let x=0;x<W;x+=24){const n=x/W,peaks=Math.abs(Math.sin(n*(7+band*2)*Math.PI+map.seed*.03))*.72+Math.abs(Math.sin(n*(17+band*3)*Math.PI+map.seed))*.28;const y=baseY-peaks*amp;edge.moveTo(x,y).lineTo(x+12,y+4+band*2).stroke({color:0xc9dce4,alpha:.12-band*.025,width:1.2});}layers.mountains.addChild(edge);
+  }
   if(map.type==='volcanic'){const smoke=new PIXI.Graphics();smoke.circle(W*.55,H*.34,18).fill({color:0x56606b,alpha:.18});layers.mountains.addChild(smoke)}
   // Water body
   waterGraphics=new PIXI.Graphics();
@@ -78,6 +86,18 @@ async function createPixiScene(host,world,onTap){
   if(map.type==='desert'){for(let i=0;i<12;i++){let x=i*W/11;terrainGraphics.moveTo(x,H*.86).quadraticCurveTo(x+W*.04,H*.81,x+W*.08,H*.86).stroke({color:0xe1b77b,alpha:.34,width:3})}}
   if(map.type==='forest'||map.type==='alpine'){for(let i=0;i<Math.floor(W/25);i++){let x=i*25+8,y=terrainY(x,W,H,world.map),r=10+seededRand(i+7)*14;terrainGraphics.moveTo(x,y-r).lineTo(x-r*.55,y+4).lineTo(x+r*.55,y+4).closePath().fill({color:0x173f3b});terrainGraphics.moveTo(x,y-r).lineTo(x-r*.16,y-r*.38).lineTo(x+r*.2,y-r*.42).closePath().fill({color:0xb8d6d0,alpha:.55})}}
   layers.terrain.addChild(terrainGraphics);
+  const terrainTextureCanvas=document.createElement('canvas');terrainTextureCanvas.width=768;terrainTextureCanvas.height=384;
+  const tc=terrainTextureCanvas.getContext('2d'),image=tc.createImageData(768,384),palette=getTerrainPalette(map.type);
+  for(let py=0;py<384;py++)for(let px=0;px<768;px++){
+   const n1=seededRand(px*.71+py*1.37+map.seed),n2=seededRand(Math.floor(px/5)*13+Math.floor(py/4)*29+map.seed*3);
+   const ridgeNoise=Math.sin(py*.11+Math.sin(px*.018)*2)*.5+.5,grain=(n1-.5)*18+(n2-.5)*22+(ridgeNoise-.5)*8;
+   const k=(py*768+px)*4;image.data[k]=clamp(palette[0][0]+grain,0,255);image.data[k+1]=clamp(palette[0][1]+grain,0,255);image.data[k+2]=clamp(palette[0][2]+grain,0,255);image.data[k+3]=255;
+  }
+  tc.putImageData(image,0,0);
+  const terrainTexture=new PIXI.Sprite(PIXI.Texture.from(terrainTextureCanvas));terrainTexture.width=W;terrainTexture.height=H;terrainTexture.alpha=.34;terrainTexture.mask=terrainGraphics;layers.terrain.addChild(terrainTexture);
+  const strata=new PIXI.Graphics();
+  for(let i=0;i<Math.floor(W/18);i++){const x=i*18+seededRand(i+map.seed)*9,y=terrainY(x,W,H,world.map);strata.moveTo(x,y+5).quadraticCurveTo(x+7,y+12,x+14,y+7).stroke({color:palette[1],alpha:.12+seededRand(i+90)*.12,width:1+seededRand(i+30)*1.6});}
+  layers.terrain.addChild(strata);
   snowGraphics=new PIXI.Graphics();layers.snow.addChild(snowGraphics);
   if(world.groundSnow!==undefined)drawSnow();
   if(skyFilter){skySprite.filters=[skyFilter]}
@@ -102,22 +122,50 @@ async function createPixiScene(host,world,onTap){
   // snow caps and wind-carved ridges
   for(let i=0;i<world.snowpack.length;i+=7){let x=i/(world.snowpack.length-1)*W,y=terrainY(x,W,H,world.map)-world.snowpack[i]*.45;snowGraphics.moveTo(x,y).lineTo(x+18,y-2).stroke({color:0xffffff,alpha:.32,width:2})}
  }
+
+ const cloudTextureCache=new Map();
+ function createCloudTexture(type){
+  if(cloudTextureCache.has(type))return cloudTextureCache.get(type);
+  const canvas=document.createElement('canvas');canvas.width=384;canvas.height=240;
+  const c=canvas.getContext('2d');const storm=type==='cumulonimbus',layer=type==='stratus'||type==='nimbostratus',cirrus=type==='cirrus';
+  const puff=(x,y,rx,ry,variant='bright')=>{
+   const g=c.createRadialGradient(x-rx*.28,y-ry*.36,2,x,y,Math.max(rx,ry)*1.12);
+   if(variant==='shadow'){g.addColorStop(0,'rgba(48,68,88,.78)');g.addColorStop(.58,'rgba(70,91,111,.58)');g.addColorStop(1,'rgba(76,98,118,0)');}
+   else{g.addColorStop(0,'rgba(255,255,255,.99)');g.addColorStop(.34,'rgba(239,247,251,.98)');g.addColorStop(.72,'rgba(190,207,218,.94)');g.addColorStop(1,'rgba(135,158,177,0)');}
+   c.fillStyle=g;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill();
+  };
+  if(cirrus){
+   for(let i=0;i<13;i++){const y=65+i*7,x=-30+(i%4)*24;c.beginPath();c.moveTo(x,y);c.bezierCurveTo(95,y-34,220,y+18,420,y-42);c.strokeStyle='rgba(255,255,255,'+(.10+(i%3)*.035)+')';c.lineWidth=2+(i%4);c.shadowColor='#fff';c.shadowBlur=9;c.stroke();}
+  }else if(layer){
+   puff(190,140,190,62,'shadow');puff(180,111,190,52);puff(88,108,88,34);puff(260,103,105,38);puff(195,92,122,34);
+   for(let i=0;i<9;i++){c.beginPath();c.moveTo(i*48-20,142+i%3*4);c.quadraticCurveTo(i*48+12,132,i*48+50,140);c.strokeStyle='rgba(255,255,255,.12)';c.lineWidth=3;c.stroke();}
+  }else{
+   const count=storm?15:11;
+   for(let i=0;i<count;i++){const x=storm?116+(i%5)*34:48+i*29;const y=storm?190-Math.floor(i/5)*43-(i%2)*8:144+(i%3)*-23;const rx=storm?34+(i%3)*8:34+(i%4)*7;const ry=storm?42+(i%3)*5:34+(i%3)*7;puff(x+5,y+18,rx*1.12,ry*.82,'shadow');}
+   if(storm){
+    puff(184,75,105,55);puff(178,35,82,36);puff(210,24,95,25);puff(250,47,83,29);
+    const anvil=c.createLinearGradient(90,35,310,95);anvil.addColorStop(0,'rgba(202,218,229,0)');anvil.addColorStop(.5,'rgba(241,248,251,.9)');anvil.addColorStop(1,'rgba(178,199,214,0)');
+    c.fillStyle=anvil;c.beginPath();c.ellipse(200,45,165,25,-.04,0,Math.PI*2);c.fill();
+   }else{
+    for(let i=0;i<count;i++){const x=48+i*29,y=122+(i%3)*-22,rx=35+(i%4)*7,ry=34+(i%3)*7;puff(x,y,rx,ry);}
+   }
+  }
+  const shade=c.createLinearGradient(0,125,0,232);shade.addColorStop(0,'rgba(65,84,104,0)');shade.addColorStop(.62,'rgba(73,91,109,.12)');shade.addColorStop(1,'rgba(47,64,82,.35)');
+  c.globalCompositeOperation='source-atop';c.fillStyle=shade;c.fillRect(0,0,384,240);c.globalCompositeOperation='source-over';
+  const tex=PIXI.Texture.from(canvas);cloudTextureCache.set(type,tex);return tex;
+ }
+
  function addCloudNode(cloud){
   const root=new PIXI.Container();root.x=cloud.x;root.y=cloud.y;root.zIndex=cloud.y;root.alpha=1;
-  const shadow=new PIXI.Graphics(),body=new PIXI.Graphics(),glow=new PIXI.Graphics(),groundShadow=new PIXI.Graphics();const def=CLOUDS[cloud.type]||CLOUDS.cumulus;const scale=cloud.scale||def.scale;
-  if(def.kind==='streak'||cloud.type==='cirrus'){
-   for(let i=0;i<9;i++){let y=seededRand(i+cloud.seed)*20-10;body.moveTo(-70+i*11,y).quadraticCurveTo(-10+i*8,y-7,75+i*8,y-14).stroke({color:0xf5fbff,alpha:.18+seededRand(i+9)*.22,width:2+seededRand(i+19)*5})}
-  }else if(def.kind==='layer'){
-   for(let i=0;i<8;i++){let x=-80+i*22;shadow.ellipse(x+3,8+i%2*4,55,18).fill({color:0x596f81,alpha:.16});body.ellipse(x,0+i%2*4,58,18).fill({color:0xb9cbd3,alpha:.7})}
-   body.ellipse(0,7,92,19).fill({color:0xe7eef0,alpha:.68});
-  }else if(def.kind==='tower'){
-   for(let i=0;i<9;i++){let x=-36+seededRand(i+cloud.seed)*80,y=18-i*12,r=22+seededRand(i+2)*18;shadow.ellipse(x+5,y+5,r,r*1.03).fill({color:0x354c63,alpha:.29});body.ellipse(x,y,r,r*1.02).fill({color:i<3?0xb7c9d4:0x8fa5b7,alpha:.88})}
-   body.ellipse(0,-62,68,22).fill({color:0xe0e9ed,alpha:.87});body.ellipse(45,-56,58,16).fill({color:0xe3edf1,alpha:.7});
-  }else{
-   const count=8+Math.round((world.detail||3)*2);for(let i=0;i<count;i++){let x=(seededRand(i+cloud.seed)-.5)*135,y=(seededRand(i+cloud.seed*2)-.5)*42,r=18+seededRand(i+8)*24;shadow.ellipse(x+5,y+7,r*1.1,r*.82).fill({color:0x40596e,alpha:.22});body.ellipse(x,y,r*1.12,r*.84).fill({color:0xb7c9d3,alpha:.78});glow.ellipse(x-5,y-7,r*.65,r*.35).fill({color:0xffffff,alpha:(world.vol||75)/100*.22})}
-  }
-  root.addChild(shadow,body,glow);root.scale.set(scale);root.alpha=def.opacity;root.filters=cloud.type==='fog'?[new PIXI.BlurFilter({strength:8,quality:2})]:null;
-  groundShadow.ellipse(0,0,76*scale,10*scale).fill({color:0x263d4c,alpha:.28});layers.shadows.addChild(groundShadow);
+  const def=CLOUDS[cloud.type]||CLOUDS.cumulus,profile=getCloudVisualProfile(cloud.type);
+  const shadow=new PIXI.Graphics(),body=new PIXI.Sprite(createCloudTexture(cloud.type)),glow=new PIXI.Graphics(),groundShadow=new PIXI.Graphics();
+  body.anchor.set(.5);body.width=profile.width;body.height=profile.height;
+  body.tint=cloud.type==='cumulonimbus'?0xd5e0e9:0xffffff;
+  glow.ellipse(-28,-28,profile.width*.24,profile.height*.12).fill({color:0xffffff,alpha:.12});
+  root.addChild(shadow,body,glow);root.scale.set(cloud.scale||def.scale);root.alpha=def.opacity;
+  if(cloud.type==='fog')root.filters=[new PIXI.BlurFilter({strength:10,quality:2})];
+  groundShadow.ellipse(0,0,profile.width*.34,profile.height*.055).fill({color:0x1a2e3e,alpha:.3});
+  groundShadow.filters=[new PIXI.BlurFilter({strength:9,quality:2})];layers.shadows.addChild(groundShadow);
   layers.clouds.addChild(root);cloudNodes.set(cloud.id,{root,shadow,body,glow,groundShadow,type:cloud.type});
  }
  function syncClouds(){
