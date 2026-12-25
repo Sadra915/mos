@@ -47,7 +47,7 @@ test('rain curtains require active precipitation and stop at terrain',()=>{
  assert.equal(getRainCurtainGeometry(cloud,{...world,drops:[]},800,400,terrain),null);
 });
 
-import {getAtmosphereLighting,getTerrainPalette,getCloudVisualProfile} from '../src/visual-quality.js';
+import {getAtmosphereLighting,getTerrainPalette,getCloudVisualProfile,getLightningFlash} from '../src/visual-quality.js';
 
 test('atmospheric lighting transitions across day dusk night and storm',()=>{
  const noon=getAtmosphereLighting({clock:12,pressure:1013,humidity:40});
@@ -65,4 +65,14 @@ test('biome palettes and cloud lighting profiles return stable render values',()
  const profile=getCloudVisualProfile({moisture:.9,opticalDepth:.8},getAtmosphereLighting({clock:0}));
  assert.ok(profile.alpha>=.4&&profile.alpha<=1);
  assert.equal(typeof profile.tint,'number');
+});
+
+
+test('lightning flash envelope follows existing discharge particle lifetime',()=>{
+ assert.equal(getLightningFlash({lightnings:[]}),0);
+ const fresh=getLightningFlash({lightnings:[{life:.22}]});
+ const fading=getLightningFlash({lightnings:[{life:.08}]});
+ assert.ok(fresh>fading);
+ assert.ok(fresh<=.92);
+ assert.equal(getLightningFlash({lightnings:[{life:0}]}),0);
 });
