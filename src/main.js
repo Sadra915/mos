@@ -131,9 +131,9 @@ for(const [id,key] of [['quality','quality'],['cloudDetail','detail'],['volumetr
  $('#'+id).addEventListener('input',e=>{world[key]=id==='quality'?e.target.value:Number(e.target.value);const out=$('#'+id+'Value');if(out)out.textContent=fa(world[key])+(id==='cloudDetail'?'':'٪')});
 }
 $('#shaderPreset').addEventListener('change',e=>{world.shader=e.target.value;toast('پروفایل شیدر: '+e.target.options[e.target.selectedIndex].text)});
-$('[data-scenario]').forEach(btn=>btn.addEventListener('click',()=>activateScenario(btn.dataset.scenario)));
+$$('[data-scenario]').forEach(btn=>btn.addEventListener('click',()=>activateScenario(btn.dataset.scenario)));
 world.activeTool='cloud';
-$('[data-tool]').forEach(btn=>btn.addEventListener('click',()=>{$('[data-tool]').forEach(x=>x.classList.toggle('active',x===btn));world.activeTool=btn.dataset.tool;toast('ابزار فعال: '+btn.dataset.label)}));
+$$('[data-tool]').forEach(btn=>btn.addEventListener('click',()=>{$$('[data-tool]').forEach(x=>x.classList.toggle('active',x===btn));world.activeTool=btn.dataset.tool;toast('ابزار فعال: '+btn.dataset.label)}));
 $('#recordBtn').addEventListener('click',()=>{
  if(!recording){recording=true;recordFrames=[];lastRecordAt=0;$('#recordBtn').textContent='■ توقف ضبط';$('#recordBtn').classList.add('recording');$('#recordStatus').textContent='در حال ضبط';toast('ضبط جهان آغاز شد')}
  else{recording=false;world._lastFrames=recordFrames.slice();$('#recordBtn').textContent='● شروع ضبط';$('#recordBtn').classList.remove('recording');$('#recordStatus').textContent='آماده پخش';$('#playBtn').disabled=!recordFrames.length;$('#timeline').disabled=!recordFrames.length;$('#timeline').max=Math.max(1,recordFrames.length-1);$('#timelineDuration').textContent=fa(recordFrames.length*.5)+' ثانیه';toast('ضبط پایان یافت: '+fa(recordFrames.length)+' فریم')}
