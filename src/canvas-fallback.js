@@ -36,13 +36,14 @@ export async function createCanvasScene(host,world,onTap){
   ctx.lineTo(worldWidth,height);ctx.closePath();
  }
  function drawSky(){
-  const g=ctx.createLinearGradient(0,0,0,height);
-  const storm=world.pressure<990;
-  g.addColorStop(0,storm?'#425d75':'#39729a');
-  g.addColorStop(.52,storm?'#718b9b':'#91bdce');
-  g.addColorStop(1,'#d7e1d9');
-  ctx.fillStyle=g;ctx.fillRect(0,0,width,height);
   const day=Math.max(0,Math.sin((world.clock-6)/12*Math.PI));
+  const dusk=Math.max(0,1-Math.abs(world.clock-18)/3);
+  const storm=world.pressure<990;
+  const g=ctx.createLinearGradient(0,0,0,height);
+  g.addColorStop(0,storm?'#344c62':dusk?'#604e70':day?'#39729a':'#101d37');
+  g.addColorStop(.52,storm?'#718b9b':dusk?'#d18478':day?'#91bdce':'#263b59');
+  g.addColorStop(1,storm?'#b4c0bf':dusk?'#e7b08c':day?'#d7e1d9':'#526176');
+  ctx.fillStyle=g;ctx.fillRect(0,0,width,height);
   const sx=width*(.76-.12*Math.cos(world.clock/24*Math.PI*2));
   const sy=height*(.16+.2*(1-day));
   const glow=ctx.createRadialGradient(sx,sy,2,sx,sy,Math.min(width,height)*.28);
