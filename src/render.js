@@ -19,7 +19,7 @@ function makeShader(PIXI,kind){
    void main(){vec2 uv=vTextureCoord;vec4 base=texture(uTexture,uv);
     float horizon=smoothstep(.15,.92,uv.y);vec3 nightSky=mix(vec3(.025,.055,.12),vec3(.12,.19,.28),horizon);base.rgb=mix(base.rgb,nightSky,(1.0-uDaylight)*.88);vec3 scatter=mix(vec3(.96,.54,.31),vec3(.62,.79,.87),uDaylight);base.rgb+=scatter*horizon*uHorizonGlow*(1.0-uStorm*.55);float clouds=sin(uv.x*11.0+uTime*.015)*sin(uv.y*8.0-uTime*.008);
     vec3 haze=mix(vec3(.58,.73,.79),vec3(.39,.48,.59),uStorm);
-    base.rgb=mix(base.rgb,haze,clamp(uHaze*horizon+max(0.0,clouds)*.025,0.0,.62));
+    base.rgb=mix(base.rgb,haze,clamp((uHaze+uHumidity*.12)*horizon+max(0.0,clouds)*.025,0.0,.62));
     vec3 sunset=vec3(1.0,.43,.22);base.rgb=mix(base.rgb,sunset,uSunset*horizon*.38);
     float wave=sin(uv.x*17.0+uTime*.015)*.5+.5;vec3 aurora=vec3(.12,.95,.63)*smoothstep(.72,.98,wave)*uAurora*(1.0-uv.y);base.rgb+=aurora*.48;vec3 thermal=mix(vec3(.05,.18,.72),vec3(.95,.29,.12),uv.y);base.rgb=mix(base.rgb,thermal,uThermal*.52);float lum=dot(base.rgb,vec3(.299,.587,.114));base.rgb=mix(base.rgb,vec3(lum),uNoir);base.rgb*=1.0-uStorm*.18;finalColor=base;}
   `},resources:{skyUniforms:{uTime:{value:0,type:'f32'},uHaze:{value:.18,type:'f32'},uStorm:{value:0,type:'f32'},uSunset:{value:0,type:'f32'},uAurora:{value:0,type:'f32'},uThermal:{value:0,type:'f32'},uNoir:{value:0,type:'f32'},uDaylight:{value:1,type:'f32'},uHumidity:{value:.5,type:'f32'},uHorizonGlow:{value:.2,type:'f32'}}}});
