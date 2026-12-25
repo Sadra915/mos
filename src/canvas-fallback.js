@@ -87,7 +87,7 @@ export async function createCanvasScene(host,world,onTap){
  }
  function drawClouds(){
   for(const cloud of world.clouds||[]){
-   const texture=createCloudCanvas(cloud.type||'cumulus',Math.round((cloud.seed||0)*1000));
+   const texture=createCloudCanvas(cloud.type||'cumulus',cloud.seed||0);
    const scale=cloud.scale||1;
    ctx.save();ctx.globalAlpha=clamp(.56+(cloud.moisture||.5)*.24+(cloud.opticalDepth||.2)*.2,.35,1);
    ctx.translate(cloud.x,cloud.y);ctx.rotate(cloud.type==='cirrus'?.025:Math.sin((world.simSeconds||0)*.0003+(cloud.seed||0))*.008);
