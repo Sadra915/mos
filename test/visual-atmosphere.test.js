@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createTerrainCanvas,createCloudCanvas,drawCloudVolume} from '../src/visual-atmosphere.js';
+import {createTerrainCanvas,createCloudCanvas,drawCloudVolume,getRainCurtainGeometry} from '../src/visual-atmosphere.js';
 
 function mockCanvas(){
  const gradient={addColorStop(){}};
@@ -33,4 +33,16 @@ test('cloud volume textures support convective, layered and cirrus types',()=>{
   const ctx=mockCanvas().getContext('2d');
   drawCloudVolume(ctx,{type:'cumulus',x:10,y:20,scale:1,seed:.3,moisture:.7},1200);
  }finally{globalThis.document=previous;}
+});
+
+test('rain curtains require active precipitation and stop at terrain',()=>{
+ const terrain=x=>300-x*.05;
+ const cloud={type:'cumulonimbus',x:200,y:80,scale:1.2,opticalDepth:.8};
+ const world={drops:Array.from({length:220},()=>({})),wind:40,windDirection:.5};
+ const geometry=getRainCurtainGeometry(cloud,world,800,400,terrain);
+ assert.ok(geometry);
+ assert.ok(geometry.bottom<=terrain(geometry.x));
+ assert.ok(geometry.bottom>geometry.top);
+ assert.ok(geometry.alpha>0);
+ assert.equal(getRainCurtainGeometry(cloud,{...world,drops:[]},800,400,terrain),null);
 });
