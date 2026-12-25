@@ -84,7 +84,7 @@ export function createCloudCanvas(kind='cumulus',seed=1){
 /** Deterministic rain-shaft geometry shared by WebGL and Canvas2D renderers. */
 export function getRainCurtainGeometry(cloud,world,width,height,terrainAt){
  const drops=world.drops?.length||0;
- if(!drops||cloud.type==='cirrus')return null;
+ if(!drops||!['cumulonimbus','nimbostratus'].includes(cloud.type))return null;
  const scale=cloud.scale||1;
  const top=cloud.y+34*scale;
  const x=cloud.x+(world.windDirection?Math.sin(world.windDirection)*12:0);
