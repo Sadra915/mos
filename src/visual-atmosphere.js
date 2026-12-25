@@ -2,10 +2,12 @@ import {terrainY,MAPS} from './maps.js';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const cloudCache=new Map();
+const terrainCache=new Map();
 const hash=(n,s)=>{const x=Math.sin(n*127.1+s*311.7)*43758.5453;return x-Math.floor(x)};
 
 /** Procedural, deterministic surface art inspired by layered terrain shading and material maps. */
 export function createTerrainCanvas({map='alpine',width=1200,height=500,seed=1}={}){
+ const key=map+':'+Math.ceil(width)+'x'+Math.ceil(height)+':'+seed;if(terrainCache.has(key))return terrainCache.get(key);
  const canvas=document.createElement('canvas');canvas.width=Math.max(2,Math.ceil(width));canvas.height=Math.max(2,Math.ceil(height));
  const c=canvas.getContext('2d');if(!c)return canvas;
  const def=MAPS[map]||MAPS.alpine;
@@ -44,7 +46,7 @@ export function createTerrainCanvas({map='alpine',width=1200,height=500,seed=1}=
  // Atmospheric depth at distant ridge and a soft contact shadow at the foot.
  const haze=c.createLinearGradient(0,height*.45,0,height*.88);haze.addColorStop(0,'rgba(214,231,232,.02)');haze.addColorStop(1,'rgba(14,32,35,.23)');
  c.fillStyle=haze;c.fillRect(0,height*.45,width,height*.43);
- return canvas;
+ terrainCache.set(key,canvas);return canvas;
 }
 
 /** Soft multi-lobe cloud volume with lit rims, cool undersides and subtle internal density. */
