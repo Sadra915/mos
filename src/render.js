@@ -3,7 +3,7 @@ try{PIXI=await import('https://cdn.jsdelivr.net/npm/pixi.js@8.24.0/dist/pixi.mjs
 catch(error){console.warn('PixiJS unavailable, using local Canvas2D renderer:',error);}
 import {MAPS,CLOUDS,terrainY,mapSeedClouds} from './maps.js';
 import {createTerrainCanvas,createCloudCanvas,getRainCurtainGeometry} from './visual-atmosphere.js';
-import {getCloudVisualProfile,getTerrainPalette} from './visual-quality.js';
+import {getCloudVisualProfile,getTerrainPalette,getAtmosphereLighting} from './visual-quality.js';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const colors={ice:0xe9f7ff,deep:0x193b50,cloud:0xeaf4f8};
@@ -15,14 +15,14 @@ function makeShader(PIXI,kind){
  try{
   if(kind==='sky')return PIXI.Filter.from({gl:{fragment:`
    in vec2 vTextureCoord; out vec4 finalColor; uniform sampler2D uTexture;
-   uniform float uTime; uniform float uHaze; uniform float uStorm; uniform float uSunset; uniform float uAurora; uniform float uThermal; uniform float uNoir;
+   uniform float uTime; uniform float uHaze; uniform float uStorm; uniform float uSunset; uniform float uAurora; uniform float uThermal; uniform float uNoir; uniform float uDaylight; uniform float uHumidity; uniform float uHorizonGlow;
    void main(){vec2 uv=vTextureCoord;vec4 base=texture(uTexture,uv);
-    float horizon=smoothstep(.15,.92,uv.y);float clouds=sin(uv.x*11.0+uTime*.015)*sin(uv.y*8.0-uTime*.008);
+    float horizon=smoothstep(.15,.92,uv.y);vec3 nightSky=mix(vec3(.025,.055,.12),vec3(.12,.19,.28),horizon);base.rgb=mix(base.rgb,nightSky,(1.0-uDaylight)*.88);vec3 scatter=mix(vec3(.96,.54,.31),vec3(.62,.79,.87),uDaylight);base.rgb+=scatter*horizon*uHorizonGlow*(1.0-uStorm*.55);float clouds=sin(uv.x*11.0+uTime*.015)*sin(uv.y*8.0-uTime*.008);
     vec3 haze=mix(vec3(.58,.73,.79),vec3(.39,.48,.59),uStorm);
     base.rgb=mix(base.rgb,haze,clamp(uHaze*horizon+max(0.0,clouds)*.025,0.0,.62));
     vec3 sunset=vec3(1.0,.43,.22);base.rgb=mix(base.rgb,sunset,uSunset*horizon*.38);
     float wave=sin(uv.x*17.0+uTime*.015)*.5+.5;vec3 aurora=vec3(.12,.95,.63)*smoothstep(.72,.98,wave)*uAurora*(1.0-uv.y);base.rgb+=aurora*.48;vec3 thermal=mix(vec3(.05,.18,.72),vec3(.95,.29,.12),uv.y);base.rgb=mix(base.rgb,thermal,uThermal*.52);float lum=dot(base.rgb,vec3(.299,.587,.114));base.rgb=mix(base.rgb,vec3(lum),uNoir);base.rgb*=1.0-uStorm*.18;finalColor=base;}
-  `},resources:{skyUniforms:{uTime:{value:0,type:'f32'},uHaze:{value:.18,type:'f32'},uStorm:{value:0,type:'f32'},uSunset:{value:0,type:'f32'},uAurora:{value:0,type:'f32'},uThermal:{value:0,type:'f32'},uNoir:{value:0,type:'f32'}}}});
+  `},resources:{skyUniforms:{uTime:{value:0,type:'f32'},uHaze:{value:.18,type:'f32'},uStorm:{value:0,type:'f32'},uSunset:{value:0,type:'f32'},uAurora:{value:0,type:'f32'},uThermal:{value:0,type:'f32'},uNoir:{value:0,type:'f32'},uDaylight:{value:1,type:'f32'},uHumidity:{value:.5,type:'f32'},uHorizonGlow:{value:.2,type:'f32'}}}});
   return PIXI.Filter.from({gl:{fragment:`
    in vec2 vTextureCoord; out vec4 finalColor; uniform sampler2D uTexture;
    uniform float uTime; uniform float uWaveAmp; uniform float uWaveFreq;
@@ -63,7 +63,7 @@ async function createPixiScene(host,world,onTap){
   layers.mountains.removeChildren();layers.water.removeChildren();layers.surfaceWater.removeChildren();layers.terrain.removeChildren();layers.snow.removeChildren();layers.shadows.removeChildren();layers.rays.removeChildren();layers.rays.addChild(sunGlow,sun);
   const map=MAPS[world.map]||MAPS.alpine;
   // Distant mountain silhouettes
-  const back=new PIXI.Graphics();back.moveTo(0,H*.74);for(let x=0;x<=W;x+=8){let y;if(map.type==='volcanic')y=H*(.63-.23*Math.exp(-(((x/W-.55)*7)**2)));else if(map.type==='desert')y=H*(.69+.018*Math.sin(x*.012));else y=H*(.64-.12*Math.sin(x/W*Math.PI*2+.4)-.05*Math.sin(x*.025));back.lineTo(x,y)}back.lineTo(W,H);back.lineTo(0,H);back.closePath().fill({color:['desert','canyon','badlands'].includes(map.type)?0x97795d:['arctic','glacier','fjord'].includes(map.type)?0x8ca7b7:map.type==='wetland'?0x557c70:0x5c8293,alpha:.72});layers.mountains.addChild(back);
+  const back=new PIXI.Graphics();back.moveTo(0,H*.74);for(let x=0;x<=W;x+=8){let y;if(map.type==='volcanic')y=H*(.63-.23*Math.exp(-(((x/W-.55)*7)**2)));else if(map.type==='desert')y=H*(.69+.018*Math.sin(x*.012));else y=H*(.64-.12*Math.sin(x/W*Math.PI*2+.4)-.05*Math.sin(x*.025));back.lineTo(x,y)}back.lineTo(W,H);back.lineTo(0,H);back.closePath().fill({color:terrainPalette.far,alpha:.72});layers.mountains.addChild(back);
   for(let band=0;band<3;band++){
    const ridge=new PIXI.Graphics(),baseY=H*(.49+band*.075),amp=H*(.07-band*.012);
    ridge.moveTo(0,H);
@@ -152,7 +152,7 @@ async function createPixiScene(host,world,onTap){
  function syncClouds(){
   const ids=new Set(world.clouds.map(x=>x.id));
   for(const [id,node] of cloudNodes){if(!ids.has(id)){node.root.destroy({children:true});node.groundShadow.destroy();cloudNodes.delete(id)}}
-  for(const cloud of world.clouds){let node=cloudNodes.get(cloud.id);if(!node){addCloudNode(cloud);node=cloudNodes.get(cloud.id)}node.root.x=cloud.x;node.root.y=cloud.y;node.root.zIndex=cloud.y;node.root.alpha=(CLOUDS[cloud.type]||CLOUDS.cumulus).opacity*clamp(.42+cloud.moisture*.24+(cloud.opticalDepth||0)*.22,0.35,1);node.root.scale.set((cloud.scale||1)*(1+clamp(cloud.updraft||0,0,2)*.035));node.body.tint=(cloud.iceWater||0)>(cloud.water||0)*.8?0xe4f1ff:cloud.type==='cumulonimbus'?0xd5e0e9:0xffffff;node.root.rotation=cloud.type==='cirrus'?.035:0;node.groundShadow.clear();node.groundShadow.x=cloud.x+24;node.groundShadow.y=terrainY(clamp(cloud.x,0,W),W,H,world.map)+2;node.groundShadow.ellipse(0,0,Math.max(28,cloud.scale*82),Math.max(5,cloud.scale*13)).fill({color:0x263e4c,alpha:world.cloudShadows===false?0:(world.shadows||65)/100*.22});node.glow.alpha=world.cloudGlow===false?0:1;}
+  for(const cloud of world.clouds){let node=cloudNodes.get(cloud.id);if(!node){addCloudNode(cloud);node=cloudNodes.get(cloud.id)}const light=getAtmosphereLighting(world),profile=getCloudVisualProfile(cloud,light);node.root.x=cloud.x;node.root.y=cloud.y;node.root.zIndex=cloud.y;node.root.alpha=(CLOUDS[cloud.type]||CLOUDS.cumulus).opacity*profile.alpha;node.root.scale.set((cloud.scale||1)*(1+clamp(cloud.updraft||0,0,2)*.035));node.body.tint=(cloud.iceWater||0)>(cloud.water||0)*.8?0xe4f1ff:profile.tint;node.root.rotation=cloud.type==='cirrus'?.035:0;node.groundShadow.clear();node.groundShadow.x=cloud.x+24;node.groundShadow.y=terrainY(clamp(cloud.x,0,W),W,H,world.map)+2;node.groundShadow.ellipse(0,0,Math.max(28,cloud.scale*82),Math.max(5,cloud.scale*13)).fill({color:0x263e4c,alpha:world.cloudShadows===false?0:(world.shadows||65)/100*.22});node.glow.alpha=world.cloudGlow===false?0:1;}
  }
  function drawSnowAndParticles(){
   precip.clear();const factor=world.quality==='low'?.35:world.quality==='high'?1:.68;const rainMax=Math.floor(900*factor),flakeMax=Math.floor(900*factor),hailMax=Math.floor(200*factor);
@@ -175,7 +175,7 @@ async function createPixiScene(host,world,onTap){
   sunGlow.circle(sx,sy,rr).fill({color:0xffe6a1,alpha:.025+day*(world.bloom||45)/100*.09});sunGlow.circle(sx,sy,rr*.55).fill({color:0xfff0c4,alpha:(world.bloom||45)/100*.07});if(world.sunRays!==false&&day>.12){for(let i=-5;i<=5;i++){sunGlow.moveTo(sx,sy).lineTo(sx+i*W*.12,H*.9).lineTo(sx+(i+.22)*W*.12,H*.9).closePath().fill({color:0xfff0cf,alpha:day*(world.bloom||45)/100*.012})}}
   sun.circle(sx,sy,Math.max(6,Math.min(W,H)*.025)).fill({color:day>.1?0xffefc6:0xd9e8ff,alpha:.96});
   if(day<.08){for(let i=0;i<36;i++){let x=seededRand(i+14)*W,y=seededRand(i+72)*H*.6;sunGlow.circle(x,y,1+seededRand(i+99)*1.3).fill({color:0xffffff,alpha:.35+seededRand(i+33)*.45})}}
-  if(skyFilter){const u=skyFilter.resources.skyUniforms.uniforms;u.uTime=time*60;u.uHaze=world.humidity/220;u.uStorm=world.pressure<990?Math.min(.8,(990-world.pressure)/60):0;u.uSunset=world.shader==='sunset'?0.85:clamp(1-Math.abs(time-18)/3,0,1)*.7;u.uAurora=world.shader==='aurora'?1:0;u.uThermal=world.shader==='thermal'?1:0;u.uNoir=world.shader==='noir'?1:0;if(world.shader==='storm')u.uStorm=Math.max(u.uStorm,.7);}
+  if(skyFilter){const u=skyFilter.resources.skyUniforms.uniforms;u.uTime=time*60;u.uHaze=world.humidity/220;u.uDaylight=getAtmosphereLighting(world).daylight;u.uHumidity=getAtmosphereLighting(world).humidity;u.uHorizonGlow=getAtmosphereLighting(world).horizonGlow;u.uStorm=world.pressure<990?Math.min(.8,(990-world.pressure)/60):0;u.uSunset=world.shader==='sunset'?0.85:clamp(1-Math.abs(time-18)/3,0,1)*.7;u.uAurora=world.shader==='aurora'?1:0;u.uThermal=world.shader==='thermal'?1:0;u.uNoir=world.shader==='noir'?1:0;if(world.shader==='storm')u.uStorm=Math.max(u.uStorm,.7);}
   if(waterFilter){const u=waterFilter.resources.waterUniforms.uniforms;u.uTime=time*45;u.uWaveAmp=.001+world.wind*.000018;u.uWaveFreq=24+world.wind*.12;}
  }
  function render(worldState){
