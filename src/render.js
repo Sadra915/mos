@@ -2,7 +2,7 @@ let PIXI=null;
 try{PIXI=await import('https://cdn.jsdelivr.net/npm/pixi.js@8.24.0/dist/pixi.mjs');}
 catch(error){console.warn('PixiJS unavailable, using local Canvas2D renderer:',error);}
 import {MAPS,CLOUDS,terrainY,mapSeedClouds} from './maps.js';
-import {createTerrainCanvas,createCloudCanvas} from './visual-atmosphere.js';
+import {createTerrainCanvas,createCloudCanvas,getRainCurtainGeometry} from './visual-atmosphere.js';
 import {getCloudVisualProfile,getTerrainPalette} from './visual-quality.js';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -152,7 +152,7 @@ async function createPixiScene(host,world,onTap){
  function syncClouds(){
   const ids=new Set(world.clouds.map(x=>x.id));
   for(const [id,node] of cloudNodes){if(!ids.has(id)){node.root.destroy({children:true});node.groundShadow.destroy();cloudNodes.delete(id)}}
-  for(const cloud of world.clouds){let node=cloudNodes.get(cloud.id);if(!node){addCloudNode(cloud);node=cloudNodes.get(cloud.id)}node.root.x=cloud.x;node.root.y=cloud.y;node.root.zIndex=cloud.y;node.root.alpha=(CLOUDS[cloud.type]||CLOUDS.cumulus).opacity*clamp(.42+cloud.moisture*.24+(cloud.opticalDepth||0)*.22,0.35,1);node.root.scale.set((cloud.scale||1)*(1+clamp(cloud.updraft||0,0,2)*.035));node.body.tint=(cloud.iceWater||0)>(cloud.water||0)*.8?0xe4f1ff:cloud.type==='cumulonimbus'?0xd5e0e9:0xffffff;node.root.rotation=cloud.type==='cirrus'?.035:0;node.groundShadow.x=cloud.x+24;node.groundShadow.y=terrainY(clamp(cloud.x,0,W),W,H,world.map)+2;node.groundShadow.alpha=world.cloudShadows===false?0:(world.shadows||65)/100*.58;node.glow.alpha=world.cloudGlow===false?0:1;}
+  for(const cloud of world.clouds){let node=cloudNodes.get(cloud.id);if(!node){addCloudNode(cloud);node=cloudNodes.get(cloud.id)}node.root.x=cloud.x;node.root.y=cloud.y;node.root.zIndex=cloud.y;node.root.alpha=(CLOUDS[cloud.type]||CLOUDS.cumulus).opacity*clamp(.42+cloud.moisture*.24+(cloud.opticalDepth||0)*.22,0.35,1);node.root.scale.set((cloud.scale||1)*(1+clamp(cloud.updraft||0,0,2)*.035));node.body.tint=(cloud.iceWater||0)>(cloud.water||0)*.8?0xe4f1ff:cloud.type==='cumulonimbus'?0xd5e0e9:0xffffff;node.root.rotation=cloud.type==='cirrus'?.035:0;node.groundShadow.clear();node.groundShadow.x=cloud.x+24;node.groundShadow.y=terrainY(clamp(cloud.x,0,W),W,H,world.map)+2;node.groundShadow.ellipse(0,0,Math.max(28,cloud.scale*82),Math.max(5,cloud.scale*13)).fill({color:0x263e4c,alpha:world.cloudShadows===false?0:(world.shadows||65)/100*.22});node.glow.alpha=world.cloudGlow===false?0:1;}
  }
  function drawSnowAndParticles(){
   precip.clear();const factor=world.quality==='low'?.35:world.quality==='high'?1:.68;const rainMax=Math.floor(900*factor),flakeMax=Math.floor(900*factor),hailMax=Math.floor(200*factor);
