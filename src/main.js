@@ -11,6 +11,42 @@ const world=createWorld(host.clientWidth||900,host.clientHeight||500);
 const toast=(text)=>{const el=$('#eventToast');el.textContent=text;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2500)};
 const updateValue=(id,value,suffix='')=>{const el=$(id);if(el)el.textContent=fa(value)+suffix};
 let scene=null;
+const floatingPanel=$('#floatingPanel');
+const panelDragHandle=$('#panelDragHandle');
+const panelToggleBtn=$('#panelToggleBtn');
+panelToggleBtn?.addEventListener('click',()=>{
+ const collapsed=floatingPanel.classList.toggle('collapsed');
+ panelToggleBtn.setAttribute('aria-expanded',String(!collapsed));
+ panelToggleBtn.textContent=collapsed?'＋':'−';
+});
+if(floatingPanel&&panelDragHandle){
+ let dragState=null;
+ panelDragHandle.addEventListener('pointerdown',event=>{
+  if(event.target.closest('button'))return;
+  const rect=floatingPanel.getBoundingClientRect();
+  dragState={pointerId:event.pointerId,x:event.clientX,y:event.clientY,left:rect.left,top:rect.top};
+  panelDragHandle.setPointerCapture(event.pointerId);
+  event.preventDefault();
+ });
+ panelDragHandle.addEventListener('pointermove',event=>{
+  if(!dragState||dragState.pointerId!==event.pointerId)return;
+  const maxLeft=Math.max(0,window.innerWidth-floatingPanel.offsetWidth);
+  const maxTop=Math.max(0,window.innerHeight-floatingPanel.offsetHeight);
+  const left=Math.max(0,Math.min(maxLeft,dragState.left+event.clientX-dragState.x));
+  const top=Math.max(0,Math.min(maxTop,dragState.top+event.clientY-dragState.y));
+  floatingPanel.style.left=left+'px';
+  floatingPanel.style.top=top+'px';
+  floatingPanel.style.right='auto';
+  floatingPanel.style.bottom='auto';
+ });
+ const stopDrag=event=>{
+  if(!dragState||dragState.pointerId!==event.pointerId)return;
+  dragState=null;
+  if(panelDragHandle.hasPointerCapture?.(event.pointerId))panelDragHandle.releasePointerCapture(event.pointerId);
+ };
+ panelDragHandle.addEventListener('pointerup',stopDrag);
+ panelDragHandle.addEventListener('pointercancel',stopDrag);
+}
 world.vaporFX=true;
 let recording=false,recordFrames=[],lastRecordAt=0,playback=null,playFrame=0;
 const saveKey='atmos2d_saves_v2';
@@ -95,9 +131,9 @@ for(const [id,key] of [['quality','quality'],['cloudDetail','detail'],['volumetr
  $('#'+id).addEventListener('input',e=>{world[key]=id==='quality'?e.target.value:Number(e.target.value);const out=$('#'+id+'Value');if(out)out.textContent=fa(world[key])+(id==='cloudDetail'?'':'٪')});
 }
 $('#shaderPreset').addEventListener('change',e=>{world.shader=e.target.value;toast('پروفایل شیدر: '+e.target.options[e.target.selectedIndex].text)});
-$('[data-scenario]').forEach(btn=>btn.addEventListener('click',()=>activateScenario(btn.dataset.scenario)));
+$$('[data-scenario]').forEach(btn=>btn.addEventListener('click',()=>activateScenario(btn.dataset.scenario)));
 world.activeTool='cloud';
-$('[data-tool]').forEach(btn=>btn.addEventListener('click',()=>{$('[data-tool]').forEach(x=>x.classList.toggle('active',x===btn));world.activeTool=btn.dataset.tool;toast('ابزار فعال: '+btn.dataset.label)}));
+$$('[data-tool]').forEach(btn=>btn.addEventListener('click',()=>{$$('[data-tool]').forEach(x=>x.classList.toggle('active',x===btn));world.activeTool=btn.dataset.tool;toast('ابزار فعال: '+btn.dataset.label)}));
 $('#recordBtn').addEventListener('click',()=>{
  if(!recording){recording=true;recordFrames=[];lastRecordAt=0;$('#recordBtn').textContent='■ توقف ضبط';$('#recordBtn').classList.add('recording');$('#recordStatus').textContent='در حال ضبط';toast('ضبط جهان آغاز شد')}
  else{recording=false;world._lastFrames=recordFrames.slice();$('#recordBtn').textContent='● شروع ضبط';$('#recordBtn').classList.remove('recording');$('#recordStatus').textContent='آماده پخش';$('#playBtn').disabled=!recordFrames.length;$('#timeline').disabled=!recordFrames.length;$('#timeline').max=Math.max(1,recordFrames.length-1);$('#timelineDuration').textContent=fa(recordFrames.length*.5)+' ثانیه';toast('ضبط پایان یافت: '+fa(recordFrames.length)+' فریم')}
