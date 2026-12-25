@@ -76,6 +76,18 @@ export async function createCanvasScene(host,world,onTap){
   const surface=world.hydrology?.surface||[];
   surface.forEach((depth,i)=>{if(depth<.012)return;const x=i/surface.length*worldWidth,y=terrainY(x,worldWidth,height,world.map);ctx.beginPath();ctx.ellipse(x,y-1,worldWidth/surface.length*.58,Math.min(8,2+depth*7),0,0,Math.PI*2);ctx.fillStyle='rgba(69,185,209,'+Math.min(.62,.12+depth*.55)+')';ctx.fill()});
  }
+ function drawWaterReflections(surfaceY){
+  const light=getAtmosphereLighting(world);if(light.daylight<.06||world.quality==='low')return;
+  const band=ctx.createLinearGradient(0,surfaceY-16,0,surfaceY+26);
+  band.addColorStop(0,'rgba(255,235,190,0)');band.addColorStop(.48,'rgba(255,239,205,'+(light.sunIntensity*.12)+')');band.addColorStop(1,'rgba(255,235,190,0)');
+  ctx.fillStyle=band;ctx.fillRect(0,surfaceY-16,worldWidth,42);
+  for(let i=0;i<28;i++){
+   const x=((i*137+Math.floor((world.simSeconds||0)*(.8+(world.wind||0)*.025)*12))%997)/997*worldWidth;
+   const y=surfaceY+4+(i%7)*3;
+   ctx.strokeStyle='rgba(255,244,218,'+(light.sunIntensity*(.08+(i%3)*.035))+')';ctx.lineWidth=.7+(i%2)*.6;
+   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+8+(i%5)*4,y);ctx.stroke();
+  }
+ }
  function drawTerrain(){
   const map=MAPS[world.map]||MAPS.alpine;
   const texture=createTerrainCanvas({map:world.map,width:worldWidth,height:height,seed:map.seed||1});
