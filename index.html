@@ -39,14 +39,19 @@
         <div class="hud-line"><span>باد</span><b id="windReadout">۱۲ km/h</b></div>
       </div>
       <div class="scene-caption"><span class="caption-line"></span><span id="sceneName">دره آلپ · ارتفاع ۲۴۰۰ متر</span></div>
-      <div class="tool-rail" role="toolbar" aria-label="ابزارهای آزمایش"><button class="active" data-tool="cloud" data-label="تشکیل ابر" title="تشکیل ابر">☁</button><button data-tool="heat" data-label="گرمایش" title="گرمایش">♨</button><button data-tool="moisture" data-label="افزایش رطوبت" title="رطوبت">◌</button><button data-tool="pressure" data-label="کم‌فشار" title="کم‌فشار">L</button><button data-tool="wind" data-label="تقویت باد" title="باد">➤</button><button data-tool="low" data-label="مرکز کم‌فشار" title="مرکز کم‌فشار">L</button><button data-tool="high" data-label="مرکز پرفشار" title="مرکز پرفشار">H</button></div>
-      <div class="map-navigation" aria-label="حرکت در جهان بزرگ"><button id="mapPrevBtn" aria-label="منطقه قبلی">‹</button><span id="mapRegion">منطقه ۱ از ۳</span><button id="mapNextBtn" aria-label="منطقه بعدی">›</button><button id="mapHomeBtn" aria-label="بازگشت به ابتدا">⌂</button></div>
       <div class="canvas-hint" id="canvasHint">روی آسمان لمس کن تا ابر تازه بسازی</div>
       <div class="event-toast" id="eventToast"></div>
-      <div class="sim-badge"><span class="pulse"></span> LIVE PHYSICS</div><div class="event-feed" id="eventFeed"><b>رخدادهای جوّ</b><div id="eventItems">در انتظار تغییرات آب‌وهوا…</div></div>
+      
     </section>
 
-    <section class="control-deck">
+    <section class="control-deck collapsed" id="floatingPanel" aria-label="پنل شناور کنترل‌های آب‌وهوا">
+      <div class="floating-panel-bar" id="panelDragHandle">
+        <span class="drag-grip" aria-hidden="true">⠿</span>
+        <div class="floating-panel-title"><b>کنترل‌های ATMOS</b><small>برای جابه‌جایی، این نوار را بکش</small></div>
+              <div class="map-navigation" aria-label="حرکت در جهان بزرگ"><button id="mapPrevBtn" aria-label="منطقه قبلی">‹</button><span id="mapRegion">منطقه ۱ از ۳</span><button id="mapNextBtn" aria-label="منطقه بعدی">›</button><button id="mapHomeBtn" aria-label="بازگشت به ابتدا">⌂</button></div>
+        <button class="panel-toggle" id="panelToggleBtn" type="button" aria-label="باز یا بسته کردن پنل" aria-expanded="false">＋</button>
+      </div>
+            <div class="floating-tools" role="toolbar" aria-label="ابزارهای آزمایش"><button class="active" data-tool="cloud" data-label="تشکیل ابر" title="تشکیل ابر">☁</button><button data-tool="heat" data-label="گرمایش" title="گرمایش">♨</button><button data-tool="moisture" data-label="افزایش رطوبت" title="رطوبت">◌</button><button data-tool="pressure" data-label="کم‌فشار" title="کم‌فشار">L</button><button data-tool="wind" data-label="تقویت باد" title="باد">➤</button><button data-tool="low" data-label="مرکز کم‌فشار" title="مرکز کم‌فشار">L</button><button data-tool="high" data-label="مرکز پرفشار" title="مرکز پرفشار">H</button></div>
       <nav class="tabs" aria-label="بخش‌های آزمایشگاه">
         <button class="tab active" data-tab="weather"><span>☷</span> جوّ و هوا</button>
         <button class="tab" data-tab="science"><span>⌁</span> آزمایشگاه علمی</button>
@@ -57,6 +62,7 @@
 
       <div class="deck-content">
         <section class="tab-panel active" id="panel-weather">
+          <div class="event-feed inline" id="eventFeed"><b>رخدادهای جوّ</b><div id="eventItems">در انتظار تغییرات آب‌وهوا…</div></div>
           <div class="panel-heading">
             <div><span class="eyebrow">ATMOSPHERIC CONTROLS</span><h2>فرماندهی جوّ</h2></div>
             <div class="panel-heading-actions">
