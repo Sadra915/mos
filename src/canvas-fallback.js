@@ -42,8 +42,8 @@ export async function createCanvasScene(host,world,onTap){
   g.addColorStop(0,storm?'#344c62':dusk?'#604e70':day?'#39729a':'#101d37');
   g.addColorStop(.52,storm?'#718b9b':dusk?'#d18478':day?'#91bdce':'#263b59');
   g.addColorStop(1,storm?'#b4c0bf':dusk?'#e7b08c':day?'#d7e1d9':'#526176');
-  const haze=ctx.createLinearGradient(0,height*.48,0,height*.9);haze.addColorStop(0,'rgba(215,232,237,0)');haze.addColorStop(.55,'rgba(215,232,237,'+(light.haze*.12)+')');haze.addColorStop(1,'rgba(215,232,237,'+(light.haze*.3)+')');ctx.fillStyle=haze;ctx.fillRect(0,height*.48,width,height*.42);
   ctx.fillStyle=g;ctx.fillRect(0,0,width,height);
+  const haze=ctx.createLinearGradient(0,height*.48,0,height*.9);haze.addColorStop(0,'rgba(215,232,237,0)');haze.addColorStop(.55,'rgba(215,232,237,'+(light.haze*.12)+')');haze.addColorStop(1,'rgba(215,232,237,'+(light.haze*.3)+')');ctx.fillStyle=haze;ctx.fillRect(0,height*.48,width,height*.42);
   const sx=width*(.76-.12*Math.cos(world.clock/24*Math.PI*2));
   const sy=height*(.16+.2*(1-day));
   const glow=ctx.createRadialGradient(sx,sy,2,sx,sy,Math.min(width,height)*.28);
@@ -65,7 +65,8 @@ export async function createCanvasScene(host,world,onTap){
   const map=MAPS[world.map]||MAPS.alpine;
   if(map.water==='ocean'||map.water==='seaice'){
    const y=height*.84;ctx.fillStyle=map.water==='seaice'?'#a9d0d9':'#216d91';ctx.fillRect(0,y,worldWidth,height-y);
-   for(let i=0;i<16;i++){const yy=y+10+i*7;ctx.beginPath();ctx.moveTo(0,yy);ctx.quadraticCurveTo(worldWidth*.4,yy-5,worldWidth,yy+2);ctx.strokeStyle='rgba(168,229,238,.18)';ctx.lineWidth=1.5;ctx.stroke()}\n    drawWaterReflections(y);
+   for(let i=0;i<16;i++){const yy=y+10+i*7;ctx.beginPath();ctx.moveTo(0,yy);ctx.quadraticCurveTo(worldWidth*.4,yy-5,worldWidth,yy+2);ctx.strokeStyle='rgba(168,229,238,.18)';ctx.lineWidth=1.5;ctx.stroke()}
+    drawWaterReflections(y);
   }else if(map.water==='lake'){
    const y=height*(.82-(world.lakeLevel||.35)*.08);ctx.beginPath();ctx.ellipse(worldWidth*.52,y,worldWidth*.22,height*.035,0,0,Math.PI*2);ctx.fillStyle='#176b89';ctx.fill();
    ctx.beginPath();ctx.ellipse(worldWidth*.52,y-2,worldWidth*.18,height*.015,0,0,Math.PI*2);ctx.fillStyle='rgba(122,212,223,.3)';ctx.fill();drawWaterReflections(y);
