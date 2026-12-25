@@ -46,3 +46,23 @@ test('rain curtains require active precipitation and stop at terrain',()=>{
  assert.ok(geometry.alpha>0);
  assert.equal(getRainCurtainGeometry(cloud,{...world,drops:[]},800,400,terrain),null);
 });
+
+import {getAtmosphereLighting,getTerrainPalette,getCloudVisualProfile} from '../src/visual-quality.js';
+
+test('atmospheric lighting transitions across day dusk night and storm',()=>{
+ const noon=getAtmosphereLighting({clock:12,pressure:1013,humidity:40});
+ const dusk=getAtmosphereLighting({clock:18,pressure:1013,humidity:65});
+ const night=getAtmosphereLighting({clock:0,pressure:1013,humidity:40});
+ const storm=getAtmosphereLighting({clock:12,pressure:970,humidity:96});
+ assert.ok(noon.daylight>night.daylight);
+ assert.ok(dusk.dusk>noon.dusk);
+ assert.ok(storm.storm>noon.storm);
+ assert.ok(storm.haze>noon.haze);
+});
+
+test('biome palettes and cloud lighting profiles return stable render values',()=>{
+ assert.notEqual(getTerrainPalette('desert').far,getTerrainPalette('arctic').far);
+ const profile=getCloudVisualProfile({moisture:.9,opticalDepth:.8},getAtmosphereLighting({clock:0}));
+ assert.ok(profile.alpha>=.4&&profile.alpha<=1);
+ assert.equal(typeof profile.tint,'number');
+});
