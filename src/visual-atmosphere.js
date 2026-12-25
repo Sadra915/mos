@@ -1,6 +1,7 @@
 import {terrainY,MAPS} from './maps.js';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const cloudCache=new Map();
 const hash=(n,s)=>{const x=Math.sin(n*127.1+s*311.7)*43758.5453;return x-Math.floor(x)};
 
 /** Procedural, deterministic surface art inspired by layered terrain shading and material maps. */
@@ -48,6 +49,7 @@ export function createTerrainCanvas({map='alpine',width=1200,height=500,seed=1}=
 
 /** Soft multi-lobe cloud volume with lit rims, cool undersides and subtle internal density. */
 export function createCloudCanvas(kind='cumulus',seed=1){
+ const key=kind+':'+Math.round(seed*1000);if(cloudCache.has(key))return cloudCache.get(key);
  const canvas=document.createElement('canvas');canvas.width=360;canvas.height=190;
  const c=canvas.getContext('2d');if(!c)return canvas;
  const tower=kind==='cumulonimbus',layer=['stratus','nimbostratus'].includes(kind),cirrus=kind==='cirrus';
@@ -74,11 +76,11 @@ export function createCloudCanvas(kind='cumulus',seed=1){
    c.fillStyle=cap;c.beginPath();c.ellipse(0,-76,112,30,0,0,Math.PI*2);c.fill();
   }
  }
- c.restore();return canvas;
+ c.restore();cloudCache.set(key,canvas);return canvas;
 }
 
 export function drawCloudVolume(ctx,cloud,time=0){
- const texture=createCloudCanvas(cloud.type,Math.round((cloud.seed||0)*1000));
+ const texture=createCloudCanvas(cloud.type,cloud.seed||0);
  const s=(cloud.scale||1)*(cloud.type==='cirrus'?1.1:1);
  ctx.save();ctx.globalAlpha=clamp(.56+(cloud.moisture||.5)*.24+(cloud.opticalDepth||.2)*.2,.35,1);
  ctx.translate(cloud.x,cloud.y);ctx.rotate(cloud.type==='cirrus'?.025:Math.sin(time*.0003+(cloud.seed||0))*.008);
