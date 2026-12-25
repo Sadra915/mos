@@ -81,6 +81,21 @@ export function createCloudCanvas(kind='cumulus',seed=1){
  c.restore();cloudCache.set(key,canvas);return canvas;
 }
 
+/** Deterministic rain-shaft geometry shared by WebGL and Canvas2D renderers. */
+export function getRainCurtainGeometry(cloud,world,width,height,terrainAt){
+ const drops=world.drops?.length||0;
+ if(!drops||cloud.type==='cirrus')return null;
+ const scale=cloud.scale||1;
+ const top=cloud.y+34*scale;
+ const x=cloud.x+(world.windDirection?Math.sin(world.windDirection)*12:0);
+ const ground=terrainAt(Math.max(0,Math.min(width,x)));
+ const bottom=Math.min(height,ground-3);
+ if(bottom-top<18)return null;
+ const storm=cloud.type==='cumulonimbus';
+ const strength=Math.min(1,drops/180);
+ return {x,top,bottom,halfWidth:(storm?54:34)*scale,slant:Math.max(-1,Math.min(1,Math.sin(world.windDirection||0)))*(world.wind||0)*.42,alpha:Math.max(.055,Math.min(storm?.28:.18,(cloud.opticalDepth||.2)*.2+strength*(storm?.19:.11)))};
+}
+
 export function drawCloudVolume(ctx,cloud,time=0){
  const texture=createCloudCanvas(cloud.type,cloud.seed||0);
  const s=(cloud.scale||1)*(cloud.type==='cirrus'?1.1:1);
