@@ -1,4 +1,5 @@
 import {MAPS,terrainY,mapSeedClouds} from './maps.js';
+import {createTerrainCanvas,createCloudCanvas} from './visual-atmosphere.js';
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const color=(n)=>'#'+Math.max(0,Math.min(0xffffff,n|0)).toString(16).padStart(6,'0');
@@ -74,6 +75,9 @@ export async function createCanvasScene(host,world,onTap){
  }
  function drawTerrain(){
   const map=MAPS[world.map]||MAPS.alpine;
+  const texture=createTerrainCanvas({map:world.map,width:worldWidth,height:height,seed:map.seed||1});
+  ctx.drawImage(texture,0,0);
+  if(world.snowpack?.length){
   pathTerrain();ctx.fillStyle=['desert','canyon','badlands'].includes(map.type)?'#b58a5d':['arctic','glacier','fjord'].includes(map.type)?'#829eaa':map.type==='volcanic'?'#43565a':map.type==='wetland'?'#536e59':map.type==='savanna'||map.type==='steppe'?'#8b8b59':'#425f55';ctx.fill();
   if(map.type==='volcanic'){
    ctx.beginPath();ctx.moveTo(width*.37,height*.67);ctx.lineTo(width*.55,height*.4);ctx.lineTo(width*.72,height*.67);ctx.closePath();ctx.fillStyle='#52636a';ctx.fill();
@@ -104,28 +108,11 @@ export async function createCanvasScene(host,world,onTap){
  }
  function drawClouds(){
   for(const cloud of world.clouds||[]){
-   const profile=getCloudVisualProfile(cloud.type),scale=cloud.scale||1,storm=cloud.type==='cumulonimbus',cirrus=cloud.type==='cirrus',layer=['stratus','nimbostratus'].includes(cloud.type);
-   ctx.save();ctx.translate(cloud.x,cloud.y);ctx.scale(scale,scale);
-   const opacity=clamp(.52+(cloud.moisture||.5)*.2+(cloud.opticalDepth||.2)*.18,.38,1);ctx.globalAlpha=opacity;
-   if(cirrus){
-    for(let i=0;i<13;i++){ctx.beginPath();ctx.moveTo(-170+i*14,-18+i*2);ctx.bezierCurveTo(-75+i*12,-48+i*2,50+i*9,8+i*2,175+i*8,-30+i*2);ctx.strokeStyle='rgba(255,255,255,.24)';ctx.lineWidth=2+(i%4);ctx.shadowColor='#fff';ctx.shadowBlur=10;ctx.stroke()}
-   }else{
-    const width=profile.width,height=profile.height;
-    const base=ctx.createLinearGradient(0,-height*.4,0,height*.55);
-    base.addColorStop(0,storm?'rgba(226,237,245,.98)':'rgba(255,255,255,.98)');
-    base.addColorStop(.42,storm?'rgba(156,174,190,.98)':'rgba(226,238,245,.98)');
-    base.addColorStop(1,storm?'rgba(62,81,101,.96)':'rgba(137,160,178,.9)');
-    ctx.fillStyle=base;ctx.shadowColor='rgba(15,35,52,.28)';ctx.shadowBlur=24;ctx.shadowOffsetY=12;
-    ctx.beginPath();
-    if(layer){ctx.ellipse(0,8,width*.48,height*.22,0,0,Math.PI*2);ctx.ellipse(-width*.2,0,width*.23,height*.2,0,0,Math.PI*2);ctx.ellipse(width*.18,-3,width*.28,height*.2,0,0,Math.PI*2);}
-    else if(storm){ctx.ellipse(-width*.08,height*.2,width*.16,height*.25,0,0,Math.PI*2);ctx.ellipse(width*.05,0,width*.25,height*.31,0,0,Math.PI*2);ctx.ellipse(width*.05,-height*.25,width*.23,height*.2,0,0,Math.PI*2);ctx.ellipse(width*.2,-height*.32,width*.24,height*.12,-.08,0,Math.PI*2);}
-    else{for(let i=0;i<9;i++){const x=(i-4)*width*.085,y=Math.sin(i*1.8)*height*.09;ctx.ellipse(x,y,width*.14,height*.24,0,0,Math.PI*2);}}
-    ctx.fill();ctx.shadowBlur=0;ctx.shadowOffsetY=0;
-    const highlight=ctx.createRadialGradient(-width*.15,-height*.2,2,0,-height*.12,width*.48);highlight.addColorStop(0,'rgba(255,255,255,.55)');highlight.addColorStop(1,'rgba(255,255,255,0)');
-    ctx.fillStyle=highlight;ctx.beginPath();ctx.ellipse(-width*.08,-height*.13,width*.39,height*.18,0,0,Math.PI*2);ctx.fill();
-    if(storm){ctx.fillStyle='rgba(42,59,78,.18)';ctx.beginPath();ctx.ellipse(0,height*.24,width*.35,height*.13,0,0,Math.PI*2);ctx.fill();}
-   }
-   ctx.restore();
+   const texture=createCloudCanvas(cloud.type||'cumulus',Math.round((cloud.seed||0)*1000));
+   const scale=cloud.scale||1;
+   ctx.save();ctx.globalAlpha=clamp(.56+(cloud.moisture||.5)*.24+(cloud.opticalDepth||.2)*.2,.35,1);
+   ctx.translate(cloud.x,cloud.y);ctx.rotate(cloud.type==='cirrus'?.025:Math.sin((world.simSeconds||0)*.0003+(cloud.seed||0))*.008);
+   ctx.scale(scale,scale);ctx.drawImage(texture,-180,-95);ctx.restore();
   }
  }
  function drawParticles(){
