@@ -4,7 +4,8 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 /** Shared time/weather lighting model used by both renderers. */
 export function getAtmosphereLighting(world={}){
- const rawClock=Number(world.clock);\n const clock=((Number.isFinite(rawClock)?rawClock:12)%24+24)%24;
+ const rawClock=Number(world.clock);
+ const clock=((Number.isFinite(rawClock)?rawClock:12)%24+24)%24;
  const daylight=clamp(Math.sin((clock-6)/12*Math.PI),0,1);
  const dusk=clamp(1-Math.abs(clock-18)/3,0,1);
  const dawn=clamp(1-Math.abs(clock-6)/2.5,0,1);
