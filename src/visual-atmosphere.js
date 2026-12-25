@@ -51,7 +51,7 @@ export function createTerrainCanvas({map='alpine',width=1200,height=500,seed=1}=
 
 /** Soft multi-lobe cloud volume with lit rims, cool undersides and subtle internal density. */
 export function createCloudCanvas(kind='cumulus',seed=1){
- const key=kind+':'+Math.round(seed*1000);if(cloudCache.has(key))return cloudCache.get(key);
+ const key=kind+':'+Math.round((seed||0)*4);if(cloudCache.has(key))return cloudCache.get(key);
  const canvas=document.createElement('canvas');canvas.width=360;canvas.height=190;
  const c=canvas.getContext('2d');if(!c)return canvas;
  const tower=kind==='cumulonimbus',layer=['stratus','nimbostratus'].includes(kind),cirrus=kind==='cirrus';
