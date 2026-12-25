@@ -46,3 +46,15 @@ export function getCloudVisualProfile(cloud={},lighting=getAtmosphereLighting({}
  const tint=lighting.night>.7?nightTint:lighting.storm>.5?stormTint:lighting.warmth>.35?0xffe3ce:0xffffff;
  return {alpha:clamp(.42+density*.48,.4,1),tint,density};
 }
+
+
+/** Normalized short-lived flash envelope from the existing cloud-discharge particles. */
+export function getLightningFlash(world={}){
+ const events=Array.isArray(world.lightnings)?world.lightnings:[];
+ let energy=0;
+ for(const event of events){
+  const remaining=clamp((Number(event.life)||0)/.22,0,1);
+  energy+=remaining*remaining;
+ }
+ return clamp(energy*.72,0,.92);
+}
